@@ -30,28 +30,28 @@ export class VisualsTab extends AbstractSettingsTab {
 		const col1 = this.child("#col1")!;
 
 		parent.createCheckBox("chk_light", "effect.lighting",
-				"Lighting effects are enabled", "Lighting effects are disabled", function() {
+				"Efeitos de iluminação ativados", "Efeitos de iluminação desativados", function() {
 					StandardMessages.changeNeedsRefresh();
 				});
 
 		parent.createCheckBox("chk_weather", "effect.weather",
-				"Weather is enabled", "Weather is disabled", function() {
+				"Clima ativado", "Clima desativado", function() {
 					StandardMessages.changeNeedsRefresh();
 				})!;
 
 		parent.createCheckBox("chk_blood", "effect.blood",
-				"Gory images are enabled", "Gory images are disabled");
+				"Imagens violentas ativadas", "Imagens violentas desativadas");
 
 		parent.createCheckBox("chk_nonude", "effect.no-nude",
-				"Naked entities have undergarments", "Naked entities are not covered");
+				"Personagens sem roupa usam roupa íntima", "Personagens sem roupa não são cobertos");
 
 		parent.createCheckBox("chk_shadows", "effect.shadows",
-				"Shadows are enabled", "Shadows are disabled");
+				"Sombras ativadas", "Sombras desativadas");
 
 		parent.createCheckBox("chk_clickindicator", "click-indicator",
-				"Displaying clicks", "Not displaying clicks");
+				"Exibindo cliques", "Não exibir cliques");
 
-		const chkAnimate = new SettingsComponent("chk_animate", "Animate");
+		const chkAnimate = new SettingsComponent("chk_animate", "Animar");
 		chkAnimate.setConfigId("activity-indicator.animate");
 		chkAnimate.setEnabled(config.getBoolean("activity-indicator"));
 		chkAnimate.addListener((evt: Event) => {
@@ -59,7 +59,7 @@ export class VisualsTab extends AbstractSettingsTab {
 			parent.refresh();
 		});
 
-		const chkActivityInd = new SettingsComponent("chk_activityindicator", "Object activity indicator");
+		const chkActivityInd = new SettingsComponent("chk_activityindicator", "Indicador de atividade dos objetos");
 		chkActivityInd.setConfigId("activity-indicator");
 		chkActivityInd.setTooltip("Display an indictor over certain interactive objects and corpses"
 				+ " that aren't empty");
@@ -72,8 +72,8 @@ export class VisualsTab extends AbstractSettingsTab {
 		chkAnimate.addTo(col1);
 		chkAnimate.componentElement.classList.add("indented");
 
-		const chkParallax = new SettingsComponent("chk_parallax", "Parallax scrolling backgrounds");
-		chkParallax.setTooltip("Parallax scrolling enabled", "Parallax scrolling disabled");
+		const chkParallax = new SettingsComponent("chk_parallax", "Fundos com efeito paralaxe");
+		chkParallax.setTooltip("Efeito paralaxe ativado", "Efeito paralaxe desativado");
 		chkParallax.setConfigId("effect.parallax");
 		chkParallax.addListener((evt: Event) => {
 			StandardMessages.changeNeedsRefresh();
@@ -82,7 +82,7 @@ export class VisualsTab extends AbstractSettingsTab {
 		chkParallax.addTo(col1);
 
 		const chkEntityOverlay = new SettingsComponent("chk_entity_overlay",
-				"Entity overlay effects");
+				"Efeitos sobre personagens e criaturas");
 		chkEntityOverlay.setValue(config.getBoolean("effect.entity-overlay"));
 		chkEntityOverlay.addListener((evt: Event) => {
 			config.set("effect.entity-overlay", chkEntityOverlay.getValue());
