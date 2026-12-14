@@ -82,7 +82,7 @@ const descriptions: Record<string,string> = {
   "You see Hayunn Naratha. Beneath his grey hair and tatty armor you see glinting clever eyes and wiry muscles.": "Você vê Hayunn Naratha. Sob os cabelos grisalhos e a armadura desgastada, percebe olhos inteligentes e músculos firmes."
 };
 function get(d:Record<string,string>,s:string):string { return Object.prototype.hasOwnProperty.call(d,s) ? d[s] : s; }
-export function ptNPC(s:string):string {return get(semosDialogue,get(dialogue,s));}
+export function ptNPC(s:string):string {return ptTradeDialogue(get(semosDialogue,get(dialogue,s)));}
 export function ptQuest(s:string):string {return get(quest,s);}
 const itemDescriptions: Record<string,string> = {...descriptions,...itemDescriptionsA,...itemDescriptionsB,...itemDescriptionsC,...itemDescriptionsD};
 const descriptionKeys = Object.keys(itemDescriptions).sort((a,b)=>b.length-a.length);
@@ -116,3 +116,43 @@ export function ptDescription(s:string):string {
 }
 const keywords: Record<string,string> = {hello:"Olá",hi:"Oi",bye:"Tchau",goodbye:"Até logo",yes:"Sim",no:"Não",help:"Ajuda",job:"Profissão",quest:"Missão",task:"Tarefa",offer:"Ofertas",buy:"Comprar",sell:"Vender",beer:"Cerveja",tavern:"Taverna",heal:"Curar",map:"Mapa",trade:"Negociar",name:"Nome",food:"Comida",bank:"Banco"};
 export function ptKeyword(s:string):string { const suffix=s.endsWith("...")?"...":""; const key=suffix?s.slice(0,-3):s; const label=get(keywords,key); return label+suffix; }
+
+// Only complete, known NPC response formats are localized. Preserve quantities and prices.
+const commerceDialogue: Record<string,string> = {
+  "Sorry, but I just can't trust you. You look too dangerous to deal with. Please go away.": "Desculpe, não posso confiar em você. Parece perigoso demais para negociar. Por favor, vá embora.",
+  "Sorry, I cannot heal you because you are way too strong for my limited powers.": "Desculpe, não posso curar você, pois é forte demais para meus poderes limitados.",
+  "Sorry, but you have a bad aura, so that I am unable to heal you right now.": "Desculpe, sua aura está negativa, então não posso curar você agora.",
+  "There, you are healed. How else may I help you?": "Pronto, você está curado. Em que mais posso ajudar?",
+  "I'm sorry, but it looks like you can't afford it.": "Desculpe, mas parece que você não pode pagar.",
+  "You haven't fetched your last order yet.": "Você ainda não retirou seu último pedido.",
+  "Ok, how else may I help you?": "Tudo bem, em que mais posso ajudar?"
+};
+function tradeItemLabel(item:string):string {
+ const name=ptItem(item);
+ return name===item ? item : name+" ("+item+")";
+}
+function ptTradeDialogue(s:string):string {
+ const exact=get(commerceDialogue,s);
+ if(exact!==s) return exact;
+ let m=/^(?:A|An|a|an) (.+) will cost (\d+)\. Do you want to buy it\?$/.exec(s);
+ if(m) return tradeItemLabel(m[1])+" custará "+m[2]+" moedas. Quer comprar?";
+ m=/^(\d+) (.+) will cost (\d+)\. Do you want to buy (?:it|them)\?$/.exec(s);
+ if(m) return "Quantidade: "+m[1]+" de "+tradeItemLabel(m[2])+". Preço: "+m[3]+" moedas. Quer comprar?";
+ m=/^(?:A|An) (.+) is worth (\d+)\. Do you want to sell it\?$/.exec(s);
+ if(m) return tradeItemLabel(m[1])+" vale "+m[2]+" moedas. Quer vender?";
+ m=/^(\d+) (.+) are worth (\d+)\. Do you want to sell them\?$/.exec(s);
+ if(m) return "Quantidade: "+m[1]+" de "+tradeItemLabel(m[2])+". Valor: "+m[3]+" moedas. Quer vender?";
+ m=/^Congratulations! Here (?:is|are) your (.+)!$/.exec(s);
+ if(m) return "Parabéns! Aqui está sua compra: "+tradeItemLabel(m[1])+"!";
+ m=/^Sorry, but you cannot equip the (.+)\.$/.exec(s);
+ if(m) return "Desculpe, você não pode equipar: "+tradeItemLabel(m[1])+".";
+ m=/^Sorry, the maximum number of (.+) which I can (sell|buy) at once is 1000\.$/.exec(s);
+ if(m) return "Desculpe, posso "+(m[2]==="sell"?"vender":"comprar")+" no máximo 1000 unidades de "+tradeItemLabel(m[1])+" de uma vez.";
+ m=/^Sorry, how many (.+) do you want to (buy|sell)\?!$/.exec(s);
+ if(m) return "Desculpe, quantas unidades de "+tradeItemLabel(m[1])+" deseja "+(m[2]==="buy"?"comprar":"vender")+"?";
+ m=/^Healing costs (\d+)\. Do you have that much\?$/.exec(s);
+ if(m) return "A cura custa "+m[1]+" moedas. Você tem esse valor?";
+ m=/^Healing someone of your abilities costs (\d+) money\. Do you have that much\?$/.exec(s);
+ if(m) return "Curar alguém com suas habilidades custa "+m[1]+" moedas. Você tem esse valor?";
+ return s;
+}
