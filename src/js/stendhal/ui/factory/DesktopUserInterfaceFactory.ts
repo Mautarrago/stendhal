@@ -56,8 +56,8 @@ export class DesktopUserInterfaceFactory {
 
 		this.add(socialPanel, UIComponentEnum.BuddyList, new BuddyListComponent());
 		this.add(socialPanel, UIComponentEnum.GroupPanel, new GroupPanelComponent());
-		socialPanel.addTab("Friends");
-		socialPanel.addTab("Group");
+		socialPanel.addTab("Amigos");
+		socialPanel.addTab("Grupo");
 
 		// workaround issue where some events aren't received at login by updating when tab changes
 		const that = this;
