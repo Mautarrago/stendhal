@@ -30,7 +30,8 @@ export class PrivateTextEvent extends RPEvent {
 		const ttype = this["texttype"].toLowerCase();
 		const original = this["text"].replace(/\\r\\n/g, "\n").replace(/\\r/g, "\n");
 
-		const msg = ttype === "examine" ? ptDescription(original) : ptSystemMessage(ttype, original);
+		const localized = ptSystemMessage(ttype, original);
+		const msg = (ttype === "server" || ttype === "response" || ttype === "examine") ? ptDescription(localized) : localized;
 
 		let profile;
 		if (this.hasOwnProperty("profile")) {

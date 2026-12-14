@@ -1,5 +1,10 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 // Exact-match display dictionaries; unknown sentences remain original.
+import { itemDescriptionsA } from "./PortugueseBRDescriptionsA";
+import { itemDescriptionsB } from "./PortugueseBRDescriptionsB";
+import { itemDescriptionsC } from "./PortugueseBRDescriptionsC";
+import { itemDescriptionsD } from "./PortugueseBRDescriptionsD";
+import { ptItem } from "./PortugueseBRItems";
 const dialogue: Record<string,string> = {
   "Hi. I bet you've been sent here to learn about adventuring from me. First, lets see what you're made of. Go and kill a rat outside, you should be able to find one easily. Do you want to learn how to attack it, before you go? #Yes?": "Olá! Aposto que mandaram você aqui para aprender sobre aventuras comigo. Primeiro, vamos ver do que você é capaz. Vá lá fora e derrote um rato. Será fácil encontrar um. Quer aprender como atacá-lo antes de ir? #Yes (sim)?",
   "Hi again, how can I #help you this time?": "Olá novamente! Como posso ajudar desta vez? Digite #help (ajuda).",
@@ -78,6 +83,35 @@ const descriptions: Record<string,string> = {
 function get(d:Record<string,string>,s:string):string { return Object.prototype.hasOwnProperty.call(d,s) ? d[s] : s; }
 export function ptNPC(s:string):string {return get(dialogue,s);}
 export function ptQuest(s:string):string {return get(quest,s);}
-export function ptDescription(s:string):string {return get(descriptions,s);}
+const itemDescriptions: Record<string,string> = {...descriptions,...itemDescriptionsA,...itemDescriptionsB,...itemDescriptionsC,...itemDescriptionsD};
+const descriptionKeys = Object.keys(itemDescriptions).sort((a,b)=>b.length-a.length);
+// Translate only known display strings, leaving numeric values, IDs and protocol untouched.
+export function ptDescription(s:string):string {
+ if (typeof s !== "string") return s;
+ const plain = s.replace(/§'([^']+)'/g, "$1");
+ let translated: string|undefined;
+ let tail = "";
+ for (const key of descriptionKeys) {
+  if (plain === key || plain.startsWith(key+" Stats are (") || plain.startsWith(key+" It is a special reward for ")) {
+   translated = itemDescriptions[key]; tail = plain.slice(key.length); break;
+  }
+ }
+ if (translated === undefined) {
+  const match = /^You see (?:a |an |some |the )?§'([^']+)'\.(?= Stats are \(| It is a special reward for |$)/.exec(s);
+  if (match) {
+   const name = ptItem(match[1]);
+   if (name !== match[1]) {
+    translated = "Você vê: §'" + name + "'."; tail = s.slice(match[0].length);
+   }
+  }
+ }
+ if (translated === undefined) return s;
+ tail = tail.replace(/ It is a special reward for (.*?), and cannot be used by others\./, " É uma recompensa especial para $1 e não pode ser usada por outras pessoas.");
+ tail = tail.replace(/ Stats are \(([^)]*)\)\./g, (_full, stats: string) => {
+  const terms: Record<string,string> = {"ATK":"ATQ","DEF":"DEF","RATK":"ATQ DIST","RATE":"VELOCIDADE","HP":"VIDA","FREQUENCY":"FREQUÊNCIA","REGEN":"REGEN","RANGE":"ALCANCE","LIFESTEAL":"ROUBO DE VIDA","ACCURACY-BONUS":"BÔNUS DE PRECISÃO","MIN-LEVEL":"NÍVEL MÍNIMO","LIFE-SUPPORT":"SUPORTE DE VIDA"};
+  return " Atributos (" + stats.replace(/\b(ATK|DEF|RATK|RATE|HP|FREQUENCY|REGEN|RANGE|LIFESTEAL|ACCURACY-BONUS|MIN-LEVEL|LIFE-SUPPORT):/g, (_m,k)=>terms[k]+":") + ").";
+ });
+ return translated+tail;
+}
 const keywords: Record<string,string> = {hello:"Olá",hi:"Oi",bye:"Tchau",goodbye:"Até logo",yes:"Sim",no:"Não",help:"Ajuda",job:"Profissão",quest:"Missão",task:"Tarefa",offer:"Ofertas",buy:"Comprar",sell:"Vender",beer:"Cerveja",tavern:"Taverna",heal:"Curar",map:"Mapa",trade:"Negociar",name:"Nome",food:"Comida",bank:"Banco"};
 export function ptKeyword(s:string):string { const key=s.endsWith("...")?s.slice(0,-3):s; return get(keywords,key)+(s.endsWith("...")&&Object.prototype.hasOwnProperty.call(keywords,key)?"...":s.endsWith("...")?"...":""); }
