@@ -31,14 +31,14 @@ export class InputTab extends AbstractSettingsTab {
 		/* *** pathfinding *** */
 
 		parent.createCheckBox("chk_pathfinding", "pathfinding",
-				"Click/Tap ground to walk", "Ground pathfinding disabled",
+				"Clique ou toque no chão para andar", "Movimento pelo chão desativado",
 				function(e: Event) {
 					// update quick menu button image
 					(ui.get(UIComponentEnum.QMPathFinding) as QuickMenuButton).update();
 				});
 
 		parent.createCheckBox("chk_pathfindingmm", "pathfinding.minimap",
-				"Click/Tap minimap to walk", "Minimap pathfinding disabled");
+				"Clique ou toque no minimapa para andar", "Movimento pelo minimapa desativado");
 
 
 		/* *** joystick interface *** */
