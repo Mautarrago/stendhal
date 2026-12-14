@@ -45,7 +45,7 @@ export class LoginDialog extends DialogContentComponent {
 			event.preventDefault();
 			this.close();
 			ui.createSingletonFloatingWindow(
-				"Create Account",
+				"Criar conta",
 				new CreateAccountDialog(),
 				100, 50);
 		});
