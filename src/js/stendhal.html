@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-data-path="/data" data-ws="/ws/">
+<html lang="pt-BR" data-data-path="/data" data-ws="/ws/">
 <!--
 /***************************************************************************
  *                   (C) Copyright 2014-2024 - Stendhal                    *
@@ -42,12 +42,12 @@
 			</div>
 			<div id="group-panel">
 				<div class="group-nogroup">
-					<div>You are not a member of a group</div>
+					<div>Você não faz parte de um grupo</div>
 					<div class="group-invites"></div>
 				</div>
 				<div class="group-group hidden">
-					<div>Looting: <button class="group-lootmode"></div>
-					Leader: <span class="group-leader"></span>
+					<div>Divisão de saque: <button class="group-lootmode"></div>
+					Líder: <span class="group-leader"></span>
 					Members:
 					<div class="group-members">
 					</div>
@@ -64,12 +64,12 @@
 			<div id="topPanel"></div>
 			<!-- FIXME: "viewport" and "chat" elements don't use fonts defined in "emoji-text" attribute, probably because
 			            font is overridden in class definitions -->
-			<canvas id="viewport" class="emoji-text" width="640" height="480" tabindex="-1">Sorry, this page only works in modern web browsers.</canvas>
+			<canvas id="viewport" class="emoji-text" width="640" height="480" tabindex="-1">Esta página funciona apenas em navegadores modernos.</canvas>
 			<div id="bottomPanel" class="mainColumn">
 				<div class="horizontalgroup">
 					<input id="chatinput" class="emoji-text" type="text" name="chatinput" autocomplete="off" autofocus>
-					<button id="send-button">send</button>
-					<button id="keywords-button">Hi!</button>
+					<button id="send-button">Enviar</button>
+					<button id="keywords-button">Oi!</button>
 					<button id="emojis-button" class="emoji-text">emoji</button>
 				</div>
 				<div id="chat" class="emoji-text"></div>
@@ -120,7 +120,7 @@
 	</div>
 
 	<div id="loginpopup" class="popupdiv">
-		Cross world teleport initiated. Please hold tight.
+		Teleporte entre mundos iniciado. Aguarde.
 		<div class="progressbar"><div class="progressbarvalue">&nbsp;</div></div>
 	</div>
 
@@ -134,8 +134,8 @@
 	<template id="aboutdialog-template">
 		<div class="verticalgroup">
 			<div id="aboutdialog-content">
-				<p>Stendhal is an open source project, written and released under the <a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU AGPL license</a> by the <a href="https://arianne-project.org">Arianne project</a>.
-				<p>Do you want to contribute? Have a look at <a href="/development/introduction.html">Development section</a> to join the list of contributors.
+				<p>Stendhal é um projeto de código aberto, desenvolvido e publicado sob a <a href="https://www.gnu.org/licenses/agpl-3.0.html">licença GNU AGPL</a> pelo <a href="https://arianne-project.org">projeto Arianne</a>.
+				<p>Quer contribuir? Consulte a <a href="/development/introduction.html">seção de desenvolvimento</a> para participar da lista de colaboradores.
 				<div id="license" class="limitedsize"></div>
 				<div id="contributors" class="limitedsize"></div>
 			</div>
@@ -146,11 +146,11 @@
 	<template id="createaccountdialog-template">
 		<div>
 			<form class="credential-dialog">
-			<label for="username">Username*:</label> <input id="username" minlength="6" maxlength="20" required><br>
-			<label for="password">Password*:</label> <input id="password" type="password" minlength="6" maxlength="50" required><br>
-			<label for="passwordrepeat">Repeat Password*:</label> <input id="passwordrepeat" type="password" minlength="6" maxlength="50" required><br>
-			<label for="password">Email:</label> <input id="email" type="email"><br>
-			<input type="submit" id="loginbutton" value="Create Account"> <a id="loginlink" href="#login">Login with existing account...</a>
+			<label for="username">Usuário*:</label> <input id="username" minlength="6" maxlength="20" required><br>
+			<label for="password">Senha*:</label> <input id="password" type="password" minlength="6" maxlength="50" required><br>
+			<label for="passwordrepeat">Repita a senha*:</label> <input id="passwordrepeat" type="password" minlength="6" maxlength="50" required><br>
+			<label for="password">E-mail:</label> <input id="email" type="email"><br>
+			<input type="submit" id="loginbutton" value="Criar conta"> <a id="loginlink" href="#login">Entrar com uma conta existente...</a>
 			</form>
 		</div>
 	</template>
@@ -158,9 +158,9 @@
 	<template id="logindialog-template">
 		<div>
 			<form class="credential-dialog">
-			<label for="username">Username*:</label> <input id="username" required><br>
-			<label for="password">Password*:</label> <input id="password" type="password" required><br>
-			<button id="loginbutton">Login</button> <a id="createlink" href="#create">Create new account...</a>
+			<label for="username">Usuário*:</label> <input id="username" required><br>
+			<label for="password">Senha*:</label> <input id="password" type="password" required><br>
+			<button id="loginbutton">Entrar</button> <a id="createlink" href="#create">Criar nova conta...</a>
 			</form>
 		</div>
 	</template>
@@ -169,7 +169,7 @@
 		<div class="verticalgroup">
 			<div id="characters" class="horizontalgroup"></div>
 			<div class="horizontalgroup dialogbuttons">
-				<button type="button" id="logout" class="dialogbutton">Logout</button>
+				<button type="button" id="logout" class="dialogbutton">Sair</button>
 			</div>
 		</div>
 	</template>
@@ -219,7 +219,7 @@
 	<template id="dropquantityselectordialog-template">
 		<div>
 			<input type="number" min="0" value="1" class="quantityselectorvalue">
-			<button class="quantityselectorbutton">Drop</button>
+			<button class="quantityselectorbutton">Soltar</button>
 		</div>
 	</template>
 
@@ -233,19 +233,19 @@
 	<template id="tradedialog-template">
 		<div class="tradepopup">
 			<div id="trade-partner-column" class="trade-column">
-				<div id="trade-partner-name">Other's offer</div>
+				<div id="trade-partner-name">Oferta do outro jogador</div>
 				<div id="trade-partner-items"></div>
-				<div id="trade-partner-status">Changing</div>
-				<button id="trade-accept" disabled>Accept</button>
+				<div id="trade-partner-status">Alterando</div>
+				<button id="trade-accept" disabled>Aceitar</button>
 			</div>
 			<div id="trade-my-column" class="trade-column">
-				<div id="trade-my-name">My offer</div>
+				<div id="trade-my-name">Minha oferta</div>
 				<div id="trade-my-items"></div>
-				<div id="trade-my-status">Changing</div>
-				<button id="trade-offer">Offer</button>
+				<div id="trade-my-status">Alterando</div>
+				<button id="trade-offer">Oferecer</button>
 			</div>
 			<hr class="clear">
-			<button id="trade-cancel">Cancel</button>
+			<button id="trade-cancel">Cancelar</button>
 		</div>
 	</template>
 
@@ -276,43 +276,43 @@
 
 		<div class="horizontalgroup pad-contents" id="settings-general">
 		<div id="settings_panel1" class="verticalgroup vgroupcol">
-			<label class="checksetting"><input type="checkbox" id="chk_speechcr">Creature speech bubbles</label>
-			<label class="checksetting"><input type="checkbox" id="chk_charname">Status panel character name</label>
-			<label class="checksetting"><input type="checkbox" id="chk_hpbar">Status panel HP bar</label>
-			<label class="checksetting"><input type="checkbox" id="chk_floatchat">Floating chat panel</label>
-			<label class="checksetting"><input type="checkbox" id="chk_hidechat" class="experimental">Auto-hide chat panel</label>
-			<label class="checksetting"><input type="checkbox" id="chk_zoom">Touch zoom</label>
+			<label class="checksetting"><input type="checkbox" id="chk_speechcr">Balões de fala das criaturas</label>
+			<label class="checksetting"><input type="checkbox" id="chk_charname">Nome do personagem no painel</label>
+			<label class="checksetting"><input type="checkbox" id="chk_hpbar">Barra de vida no painel</label>
+			<label class="checksetting"><input type="checkbox" id="chk_floatchat">Painel de chat flutuante</label>
+			<label class="checksetting"><input type="checkbox" id="chk_hidechat" class="experimental">Ocultar chat automaticamente</label>
+			<label class="checksetting"><input type="checkbox" id="chk_zoom">Zoom por toque</label>
 		</div>
 		<div id="settings_panel2" class="verticalgroup vgroupcol">
-			<label class="checksetting"><input type="checkbox" id="chk_dblclick">Double-click items</label>
-			<label class="checksetting"><input type="checkbox" id="chk_chestqp">Quick pickup from chests and corpses</label>
-			<label class="checksetting"><input type="checkbox" id="chk_movecont">Continuous movement</label>
-			<label class="checksetting"><input type="checkbox" id="chk_pvtsnd">Private message notifications</label>
-			<label class="checksetting"><input type="checkbox" id="chk_nativeemojis" class="experimental">Native emojis</label>
+			<label class="checksetting"><input type="checkbox" id="chk_dblclick">Clique duplo nos itens</label>
+			<label class="checksetting"><input type="checkbox" id="chk_chestqp">Coleta rápida de baús e corpos</label>
+			<label class="checksetting"><input type="checkbox" id="chk_movecont">Movimento contínuo</label>
+			<label class="checksetting"><input type="checkbox" id="chk_pvtsnd">Notificações de mensagens privadas</label>
+			<label class="checksetting"><input type="checkbox" id="chk_nativeemojis" class="experimental">Emojis nativos</label>
 		</div>
 		<div id="settings_panel3" class="verticalgroup vgroupcolr">
 			<div>
-				<label for="selecttheme">Theme:</label>
+				<label for="selecttheme">Tema:</label>
 				<select id="selecttheme"></select>
 			</div>
 			<div>
-				<label for="selfontbody">Main font:</label>
+				<label for="selfontbody">Fonte principal:</label>
 				<select id="selfontbody"></select>
 			</div>
 			<div>
-				<label for="selfontchat">Chat log font:</label>
+				<label for="selfontchat">Fonte do chat:</label>
 				<select id="selfontchat"></select>
 			</div>
 			<div>
-				<label for="selfonttlog">Travel log font:</label>
+				<label for="selfonttlog">Fonte do diário:</label>
 				<select id="selfonttlog"></select>
 			</div>
 			<div>
-				<label for="selmenustyle">Menu style:</label>
+				<label for="selmenustyle">Estilo do menu:</label>
 				<select id="selmenustyle"></select>
 			</div>
 			<div>
-				<label for="txtchatopts">Custom chat keywords:</label>
+				<label for="txtchatopts">Palavras-chave do chat:</label>
 				<input type="text" id="txtchatopts">
 			</div>
 		</div>
@@ -320,12 +320,12 @@
 
 		<div class="horizontalgroup pad-contents" id="settings-visuals">
 			<div class="verticalgroup vgroupcol" id="col1">
-				<label class="checksetting"><input type="checkbox" id="chk_light">Light effects</label>
-				<label class="checksetting"><input type="checkbox" id="chk_weather">Weather</label>
-				<label class="checksetting"><input type="checkbox" id="chk_blood">Blood</label>
-				<label class="checksetting"><input type="checkbox" id="chk_nonude">Cover naked entities</label>
-				<label class="checksetting"><input type="checkbox" id="chk_shadows">Shadows</label>
-				<label class="checksetting"><input type="checkbox" id="chk_clickindicator">Display clicks/touches</label>
+				<label class="checksetting"><input type="checkbox" id="chk_light">Efeitos de iluminação</label>
+				<label class="checksetting"><input type="checkbox" id="chk_weather">Clima</label>
+				<label class="checksetting"><input type="checkbox" id="chk_blood">Sangue</label>
+				<label class="checksetting"><input type="checkbox" id="chk_nonude">Cobrir personagens sem roupa</label>
+				<label class="checksetting"><input type="checkbox" id="chk_shadows">Sombras</label>
+				<label class="checksetting"><input type="checkbox" id="chk_clickindicator">Mostrar cliques e toques</label>
 			</div>
 		</div>
 
@@ -335,20 +335,20 @@
 
 		<div class="horizontalgroup pad-contents" id="settings-input">
 			<div class="verticalgroup vgroupcol">
-				<label class="checksetting"><input type="checkbox" id="chk_pathfinding">Pathfinding via ground</label>
-				<label class="checksetting"><input type="checkbox" id="chk_pathfindingmm">Pathfinding via minimap</label>
+				<label class="checksetting"><input type="checkbox" id="chk_pathfinding">Movimento ao clicar no chão</label>
+				<label class="checksetting"><input type="checkbox" id="chk_pathfindingmm">Movimento pelo minimapa</label>
 			</div>
 			<div class="verticalgroup vgroupcolr">
 				<div>
-					<label class="checksetting"><input type="checkbox" id="chk_joystick">On-screen joystick:</label>
+					<label class="checksetting"><input type="checkbox" id="chk_joystick">Joystick na tela:</label>
 					<select id="seljoystick"></select>
 				</div>
 				<div>
-					<label for="txtjoystickx">Joystick center X:</label>
+					<label for="txtjoystickx">Centro X do joystick:</label>
 					<input type="number" id="txtjoystickx">
 				</div>
 				<div>
-					<label for="txtjoysticky">Joystick center Y:</label>
+					<label for="txtjoysticky">Centro Y do joystick:</label>
 					<input type="number" id="txtjoysticky">
 				</div>
 			</div>
@@ -413,7 +413,7 @@
 			<div class="verticalgroup">
 			<div class="horizontalgroup">
 			<input type="checkbox" id="setoutfithaircolortoggle">
-			<label for="setoutfithaircolortoggle">Hair color</label>
+			<label for="setoutfithaircolortoggle">Cor do cabelo</label>
 			</div>
 			<canvas id="setoutfithaircolorcanvas" width="80" height="52"></canvas>
 			<canvas id="setoutfithaircolorgradient" width="80" height="10"></canvas>
@@ -422,7 +422,7 @@
 			<div class="verticalgroup">
 			<div class="horizontalgroup">
 			<input type="checkbox" id="setoutfiteyescolortoggle">
-			<label for="setoutfiteyescolortoggle">Eyes color</label>
+			<label for="setoutfiteyescolortoggle">Cor dos olhos</label>
 			</div>
 			<canvas id="setoutfiteyescolorcanvas" width="80" height="52"></canvas>
 			<canvas id="setoutfiteyescolorgradient" width="80" height="10"></canvas>
@@ -431,7 +431,7 @@
 			<div class="verticalgroup">
 			<div class="horizontalgroup">
 			<input type="checkbox" id="setoutfitskincolortoggle">
-			<label for="setoutfitskincolortoggle">Skin color</label>
+			<label for="setoutfitskincolortoggle">Cor da pele</label>
 			</div>
 			<canvas id="setoutfitskincolorcanvas" width="80" height="52"></canvas>
 			<canvas id="setoutfitskincolorgradient" width="80" height="10"></canvas>
@@ -440,7 +440,7 @@
 			<div class="verticalgroup">
 			<div class="horizontalgroup">
 			<input type="checkbox" id="setoutfitdresscolortoggle">
-			<label for="setoutfitdresscolortoggle">Dress color</label>
+			<label for="setoutfitdresscolortoggle">Cor da roupa</label>
 			</div>
 			<canvas id="setoutfitdresscolorcanvas" width="80" height="52"></canvas>
 			<canvas id="setoutfitdresscolorgradient" width="80" height="10"></canvas>
@@ -473,8 +473,8 @@
 				</div>
 			</div>
 		</div>
-		<div align="right"><button type="button" id="setoutfitcancel">Cancel</button>
-		<button type="button" id="setoutfitapply">Change Outfit</button></div>
+		<div align="right"><button type="button" id="setoutfitcancel">Cancelar</button>
+		<button type="button" id="setoutfitapply">Trocar aparência</button></div>
 		</div>
 	</template> <!-- outfitdialog-template -->
 
