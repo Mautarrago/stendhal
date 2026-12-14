@@ -9,6 +9,7 @@
  *                                                                         *
  ***************************************************************************/
 
+import { ptLabel } from "../../util/PortugueseBR";
 import { Paths } from "../../data/Paths";
 import { DialogContentComponent } from "../toolkit/DialogContentComponent";
 import { ui } from "../UI";
@@ -30,7 +31,7 @@ export class TravelLogDialog extends DialogContentComponent {
 		ui.registerComponent(UIComponentEnum.TravelLogDialog, this);
 		this.refresh();
 
-		this.child(".travellogitems")!.innerHTML = "<option value=\"\">(loading)</option>";
+		this.child(".travellogitems")!.innerHTML = "<option value=\"\">(carregando)</option>";
 		if (dataItems) {
 			this.setDataItems(dataItems);
 		}
@@ -61,7 +62,7 @@ export class TravelLogDialog extends DialogContentComponent {
 		for (var i = 0; i < dataItems.length; i++) {
 			buttons = buttons + "<button id=\"" + HTMLUtil.esc(dataItems[i])
 				+ "\" class=\"progressTypeButton\">"
-				+ HTMLUtil.esc(dataItems[i]) + "</button>";
+				+ HTMLUtil.esc(ptLabel(dataItems[i])) + "</button>";
 		}
 		this.child(".tavellogtabpanel")!.innerHTML = buttons;
 
@@ -153,7 +154,7 @@ export class TravelLogDialog extends DialogContentComponent {
 			itemList.dispatchEvent(new Event("change"));
 		} else if (stendhal.session.touchOnly()) {
 			// show a "none" option for touch enabled devices
-			itemList.innerHTML = "<option value=\"\">(none)</option>";
+			itemList.innerHTML = "<option value=\"\">(nenhum)</option>";
 			itemList.selectedIndex = 0;
 		}
 	}
@@ -169,7 +170,7 @@ export class TravelLogDialog extends DialogContentComponent {
 		detailsSpan.innerHTML = "<h3>" + HTMLUtil.esc(selectedItem) + "</h3>";
 		if (this.repeatable[selectedItem]) {
 			detailsSpan.innerHTML += "<p id=\"travellogrepeatable\">"
-				+ "<img src=\"" + Paths.gui + "/rp.png\" /> <em>I can do this quest again.</em></p>";
+				+ "<img src=\"" + Paths.gui + "/rp.png\" /> <em>Posso repetir esta missão.</em></p>";
 		}
 
 		detailsSpan.innerHTML += "<p id=\"travellogdescription\">"
