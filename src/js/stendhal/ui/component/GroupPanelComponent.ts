@@ -59,14 +59,14 @@ export class GroupPanelComponent extends Panel {
 		}
 
 		let button = document.createElement("button");
-		button.innerText = "Join " + leader;
-		button.title = "Join the group led by " + leader;
+		button.innerText = "Entrar no grupo de " + leader;
+		button.title = "Entrar no grupo liderado por " + leader;
 		button.addEventListener("click", () => {
 			this.onJoinClicked(leader);
 		});
 		this.invites[leader] = button;
 		this.child(".group-invites")!.append(button);
-		Chat.log("client", "You received an invite to join a group. Please use the group panel to accept the invite.");
+		Chat.log("client", "Você recebeu um convite de grupo. Use o painel de grupo para aceitá-lo.");
 		// show group panel
 		// FIXME: should get tab index dynamically
 		(ui.get(UIComponentEnum.SocialPanel) as TabPanelComponent).setCurrentTab(1);
@@ -149,7 +149,7 @@ export class GroupPanelComponent extends Panel {
 
 	onGroupChatButtonClick() {
 		if (!this.isInGroup()) {
-			Chat.log("error", "Please invite someone into a group before trying to send group messages.");
+			Chat.log("error", "Convide alguém para um grupo antes de enviar mensagens de grupo.");
 			return;
 		}
 		(ui.get(UIComponentEnum.ChatInput) as ChatInputComponent).setText("/p ");
@@ -157,17 +157,17 @@ export class GroupPanelComponent extends Panel {
 
 	onGroupInviteButtonClick() {
 		if (this.isInGroup() && (stendhal.data.group.leader !== marauroa.me["_name"])) {
-			Chat.log("error", "Only the leader may invite people into the group.");
+			Chat.log("error", "Somente o líder pode convidar jogadores para o grupo.");
 			return;
 		}
-		Chat.log("client", "Please Fill in the name of the player you want to invite");
+		Chat.log("client", "Digite o nome do jogador que deseja convidar.");
 
 		(ui.get(UIComponentEnum.ChatInput) as ChatInputComponent).setText("/group invite ");
 	}
 
 	onGroupPartButtonClick() {
 		if (!this.isInGroup()) {
-			Chat.log("error", "You cannot leave a group because your are not a member of a group");
+			Chat.log("error", "Você não pode sair de um grupo porque não faz parte de nenhum.");
 			return;
 		}
 		const action = {
