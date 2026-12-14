@@ -460,7 +460,9 @@ const creatures: Record<string, string> = {
   "vampire lord": "lorde vampiro",
   "bloody zombie": "zumbi ensanguentado",
   "headless monster": "monstro sem cabeça",
-  "rotten zombie": "zumbi apodrecido"
+  "rotten zombie": "zumbi apodrecido",
+  "madaram queen ": "rainha de Madaram"
 };
 export function ptLabel(value: string): string { return Object.prototype.hasOwnProperty.call(labels, value) ? labels[value] : value; }
-export function ptCreature(value: string): string { return Object.prototype.hasOwnProperty.call(creatures, value) ? creatures[value] : value; }
+export function ptCreature(value: string): string { if (typeof value !== "string") { return value; }
+ return Object.prototype.hasOwnProperty.call(creatures, value) ? creatures[value] : value; }
