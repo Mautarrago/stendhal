@@ -248,9 +248,8 @@ export class Client {
 		marauroa.clientFramework.onDisconnect = function(_reason: string, _code: number, _wasClean: boolean) {
 			if (!Client.instance.unloading) {
 				Chat.logH("error", "Desconectado do servidor.");
-				if (window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1" && window.location.hostname !== "::1") {
-					window.location.href = "/account/mycharacters.html";
-				}
+				// Standalone server has no account portal. Return to the existing game entry point.
+				window.location.replace(window.location.pathname + window.location.search);
 			}
 		}.bind(this);
 
