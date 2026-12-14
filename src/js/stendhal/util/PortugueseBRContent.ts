@@ -5,6 +5,8 @@ import { itemDescriptionsB } from "./PortugueseBRDescriptionsB";
 import { itemDescriptionsC } from "./PortugueseBRDescriptionsC";
 import { itemDescriptionsD } from "./PortugueseBRDescriptionsD";
 import { ptItem } from "./PortugueseBRItems";
+import { regionalDialogue } from "./PortugueseBRNPCRegions";
+import { semosExtraDialogue } from "./PortugueseBRNPCSemosExtra";
 import { semosDialogue } from "./PortugueseBRNPCSemos";
 const dialogue: Record<string,string> = {
   "Hi. I bet you've been sent here to learn about adventuring from me. First, lets see what you're made of. Go and kill a rat outside, you should be able to find one easily. Do you want to learn how to attack it, before you go? #Yes?": "Olá! Aposto que mandaram você aqui para aprender sobre aventuras comigo. Primeiro, vamos ver do que você é capaz. Vá lá fora e derrote um rato. Será fácil encontrar um. Quer aprender como atacá-lo antes de ir? #Yes (sim)?",
@@ -82,7 +84,7 @@ const descriptions: Record<string,string> = {
   "You see Hayunn Naratha. Beneath his grey hair and tatty armor you see glinting clever eyes and wiry muscles.": "Você vê Hayunn Naratha. Sob os cabelos grisalhos e a armadura desgastada, percebe olhos inteligentes e músculos firmes."
 };
 function get(d:Record<string,string>,s:string):string { return Object.prototype.hasOwnProperty.call(d,s) ? d[s] : s; }
-export function ptNPC(s:string):string {return ptTradeDialogue(get(semosDialogue,get(dialogue,s)));}
+export function ptNPC(s:string):string {return ptPersonalGreeting(ptTradeDialogue(get(semosExtraDialogue,get(regionalDialogue,get(semosDialogue,get(dialogue,s))))));}
 export function ptQuest(s:string):string {return get(quest,s);}
 const itemDescriptions: Record<string,string> = {...descriptions,...itemDescriptionsA,...itemDescriptionsB,...itemDescriptionsC,...itemDescriptionsD};
 const descriptionKeys = Object.keys(itemDescriptions).sort((a,b)=>b.length-a.length);
@@ -154,5 +156,21 @@ function ptTradeDialogue(s:string):string {
  if(m) return "A cura custa "+m[1]+" moedas. Você tem esse valor?";
  m=/^Healing someone of your abilities costs (\d+) money\. Do you have that much\?$/.exec(s);
  if(m) return "Curar alguém com suas habilidades custa "+m[1]+" moedas. Você tem esse valor?";
+ return s;
+}
+
+function ptPersonalGreeting(s:string):string {
+ let m=/^Hi again, (.+?)\. How can I #help you this time\?$/.exec(s);
+ if(m) return "Olá novamente, "+m[1]+"! Como posso ajudar (#'help') desta vez?";
+ m=/^Ssshh! Come here, (.+?)! I have a #task for you\.$/.exec(s);
+ if(m) return "Psiu! Venha aqui, "+m[1]+"! Tenho uma tarefa (#'task') para você.";
+ m=/^Hi again, (.+?)! Thanks again, I'm feeling much better now\.$/.exec(s);
+ if(m) return "Olá novamente, "+m[1]+"! Obrigado mais uma vez, estou me sentindo muito melhor.";
+ m=/^Hi again, (.+?)\. I sense you have been branded with the mark of a killer\. Do you wish to have it removed\?$/.exec(s);
+ if(m) return "Olá novamente, "+m[1]+". Sinto que foi marcado como assassino. Deseja remover essa marca?";
+ m=/^Hi again, (.+?)\. How can I #help you this time\? Not that I don't already know\.\.\.$/.exec(s);
+ if(m) return "Olá novamente, "+m[1]+". Como posso ajudar (#'help') desta vez? Não que eu já não saiba...";
+ m=/^I awaited you, (.+?)\. How do I know your name\? Easy, I'm Io Flotto, the telepath\. Do you want me to show you the six basic elements of telepathy\?$/.exec(s);
+ if(m) return "Eu estava esperando por você, "+m[1]+". Como sei seu nome? Fácil, sou Io Flotto, a telepata. Quer que eu mostre os seis elementos básicos da telepatia?";
  return s;
 }
