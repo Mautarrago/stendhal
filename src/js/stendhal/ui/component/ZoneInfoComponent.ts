@@ -9,6 +9,7 @@
  *                                                                         *
  ***************************************************************************/
 
+import { ptLabel } from "../../util/PortugueseBR";
 import { Component } from "../toolkit/Component";
 
 import { marauroa } from "marauroa"
@@ -18,12 +19,12 @@ import { marauroa } from "marauroa"
  */
 export class ZoneInfoComponent extends Component {
 	private readonly DANGER_LEVEL_DESCRIPTIONS = [
-		"The area feels safe.",
-		"The area feels relatively safe.",
-		"The area feels somewhat dangerous.",
-		"The area feels dangerous.",
-		"The area feels very dangerous!",
-		"The area feels extremely dangerous. Run away!"];
+		"A área parece segura.",
+		"A área parece relativamente segura.",
+		"A área parece um pouco perigosa.",
+		"A área parece perigosa.",
+		"A área parece muito perigosa!",
+		"A área é extremamente perigosa. Fuja!"];
 
 
 	constructor() {
@@ -32,7 +33,7 @@ export class ZoneInfoComponent extends Component {
 
 
 	public zoneChange(zoneinfo: any) {
-		document.getElementById("zonename")!.textContent = zoneinfo["readable_name"];
+		document.getElementById("zonename")!.textContent = ptLabel(zoneinfo["readable_name"]);
 		if (marauroa.me) {
 			let dangerLevel = Number.parseFloat(zoneinfo["danger_level"]);
 			let skulls = Math.min(5, Math.round(2 * dangerLevel / (Number.parseInt(marauroa.me.level, 10) + 3)));
