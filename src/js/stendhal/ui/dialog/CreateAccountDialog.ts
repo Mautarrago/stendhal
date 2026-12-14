@@ -29,11 +29,11 @@ export class CreateAccountDialog extends DialogContentComponent {
 			let passwordRepeat = (this.child("#passwordrepeat") as HTMLInputElement).value;
 			let email = (this.child("#email") as HTMLInputElement).value;
 			if (!username || !password || !passwordRepeat) {
-				alert("Please fill in all required fields.");
+				alert("Preencha todos os campos obrigatórios.");
 				return;
 			}
 			if (password != passwordRepeat) {
-				alert("Password and password repetition do not match.");
+				alert("As senhas não coincidem.");
 				return;
 			}
 			marauroa.clientFramework.createAccount(username, password, email);
@@ -43,7 +43,7 @@ export class CreateAccountDialog extends DialogContentComponent {
 			event.preventDefault();
 			this.close();
 			ui.createSingletonFloatingWindow(
-				"Login",
+				"Entrar",
 				new LoginDialog(),
 				100, 50);
 		});
