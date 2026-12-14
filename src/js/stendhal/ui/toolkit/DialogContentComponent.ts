@@ -9,6 +9,7 @@
  *                                                                         *
  ***************************************************************************/
 
+import { ptLabel } from "../../util/PortugueseBR";
 import { Component } from "./Component";
 import { FloatingWindow } from "./FloatingWindow";
 
@@ -73,7 +74,7 @@ export abstract class DialogContentComponent extends Component {
 		}
 		button.id = id ? id : button.id;
 		button.classList.add("dialogbutton");
-		button.innerText = label;
+		button.innerText = ptLabel(label);
 		if (action) {
 			button.onclick = action!;
 		}
