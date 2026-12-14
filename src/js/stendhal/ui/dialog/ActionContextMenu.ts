@@ -9,6 +9,7 @@
  *                                                                         *
  ***************************************************************************/
 
+import { ptLabel } from "../../util/PortugueseBR";
 import { ui} from "../UI";
 import { UIComponentEnum } from "../UIComponentEnum";
 import { Component } from "../toolkit/Component";
@@ -32,7 +33,7 @@ export class ActionContextMenu extends Component {
 		var content = "<div class=\"actionmenu verticalgroup\">";
 		for (var i = 0; i < this.actions.length; i++) {
 			// FIXME: the addition of "sub-actionbutton" class should no longer be needed
-			content += "<button class=\"actionbutton" + (i > 0 ? " sub-actionbutton" : "") + "\" id=\"actionbutton." + i + "\">" + HTMLUtil.esc(this.actions[i].title) + "</button>";
+			content += "<button class=\"actionbutton" + (i > 0 ? " sub-actionbutton" : "") + "\" id=\"actionbutton." + i + "\">" + HTMLUtil.esc(ptLabel(this.actions[i].title)) + "</button>";
 		}
 		content += "</div>";
 		this.componentElement.innerHTML = content;
