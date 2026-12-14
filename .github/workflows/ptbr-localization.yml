@@ -1,0 +1,39 @@
+name: Generate PT-BR localization
+on:
+  push:
+    branches: [pt-br-reconexao]
+    paths:
+      - 'tools/generate_ptbr.py'
+      - '.github/workflows/ptbr-localization.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  translate:
+    if: github.ref == 'refs/heads/pt-br-reconexao'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install offline translator
+        run: python -m pip install argostranslate==1.11.0
+      - name: Generate dictionary and coverage report
+        run: python tools/generate_ptbr.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pt-br-localization
+          path: |
+            src/js/stendhal/util/PortugueseBRAuto.ts
+            doc/pt-BR-coverage.json
+      - name: Save only localization output to test branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/js/stendhal/util/PortugueseBRAuto.ts doc/pt-BR-coverage.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Generate Brazilian Portuguese static dialogue dictionary'
+            git push origin HEAD:pt-br-reconexao
+          fi
