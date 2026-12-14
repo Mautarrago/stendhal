@@ -171,7 +171,7 @@ export class Client {
 
 		new DesktopUserInterfaceFactory().create();
 
-		Chat.log("client", "Client loaded. Connecting...");
+		Chat.log("client", "Cliente carregado. Conectando...");
 
 		this.registerMarauroaEventHandlers();
 		this.registerBrowserEventHandlers();
@@ -247,7 +247,7 @@ export class Client {
 	registerMarauroaEventHandlers() {
 		marauroa.clientFramework.onDisconnect = function(_reason: string, _code: number, _wasClean: boolean) {
 			if (!Client.instance.unloading) {
-				Chat.logH("error", "Disconnected from server.");
+				Chat.logH("error", "Desconectado do servidor.");
 				if (window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1" && window.location.hostname !== "::1") {
 					window.location.href = "/account/mycharacters.html";
 				}
@@ -267,14 +267,14 @@ export class Client {
 			body.style.cursor = "auto";
 			document.getElementById("loginpopup")!.style.display = "none";
 			ui.createSingletonFloatingWindow(
-				"Login",
+				"Entrar",
 				new LoginDialog(),
 				100, 50).enableCloseButton(false);
 		}.bind(this);
 
 		marauroa.clientFramework.onCreateAccountAck = function(username: string) {
 			// TODO: We should login automatically
-			alert("Account succesfully created, please login.");
+			alert("Conta criada com sucesso. Faça login.");
 			window.location.reload();
 		}.bind(this);
 
@@ -283,7 +283,7 @@ export class Client {
 		}.bind(this);
 
 		marauroa.clientFramework.onLoginFailed = function(_reason: string, _text: string) {
-			alert("Login failed. " + _text);
+			alert("Falha ao entrar. " + _text);
 			// TODO: Server closes the connection, so we need to open a new one
 			window.location.reload();
 		}.bind(this);
@@ -308,7 +308,7 @@ export class Client {
 			body.style.cursor = "auto";
 			document.getElementById("loginpopup")!.style.display = "none";
 			ui.createSingletonFloatingWindow(
-				"Choose Character",
+				"Escolher personagem",
 				new ChooseCharacterDialog(characters),
 				100, 50).enableCloseButton(false);
 		};
@@ -350,7 +350,7 @@ export class Client {
 	chooseCharacter(name: string) {
 		stendhal.session.setCharName(name);
 		marauroa.clientFramework.chooseCharacter(name);
-		Chat.log("client", "Loading world...");
+		Chat.log("client", "Carregando o mundo...");
 
 		// play login sound for this user
 		stendhal.sound.playGlobalizedEffect("ui/login");
