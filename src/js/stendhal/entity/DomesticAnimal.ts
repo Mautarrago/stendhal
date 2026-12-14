@@ -9,6 +9,7 @@
  *                                                                         *
  ***************************************************************************/
 
+import { ptCreature } from "../util/PortugueseBR";
 import { MenuItem } from "../action/MenuItem";
 import { RPEntity } from "./RPEntity";
 
@@ -21,6 +22,7 @@ import { images } from "sprite/image/ImageManager";
 import { ImageSprite } from "sprite/image/ImageSprite";
 
 export class DomesticAnimal extends RPEntity {
+	protected override displayTitle(title: string): string { return ptCreature(title); }
 
 	override minimapStyle = Color.DOMESTICANIMAL;
 

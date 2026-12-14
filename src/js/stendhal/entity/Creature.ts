@@ -9,6 +9,7 @@
  *                                                                         *
  ***************************************************************************/
 
+import { ptCreature } from "../util/PortugueseBR";
 import { RPEntity } from "./RPEntity";
 
 import { EntityOverlayRegistry } from "../data/EntityOverlayRegistry";
@@ -22,6 +23,7 @@ import { marauroa } from "marauroa"
 import { stendhal } from "../stendhal";
 
 export class Creature extends RPEntity {
+	protected override displayTitle(title: string): string { return ptCreature(title); }
 
 	override minimapStyle = Color.CREATURE;
 	override spritePath = "monsters";
