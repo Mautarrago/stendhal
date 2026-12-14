@@ -574,8 +574,6 @@ export class RPEntity extends ActiveEntity {
 		ctx.fillRect(drawX, drawY, this["drawWidth"] * hpRatio, HEALTH_BAR_HEIGHT - 2);
 	}
 
-	protected displayTitle(title: string): string { return title; }
-
 	createTitleTextSprite() {
 		let title = this.getTitle();
 		if (!title) {
@@ -589,7 +587,7 @@ export class RPEntity extends ActiveEntity {
 		}
 
 		if (title) {
-			this.titleTextSprite = new TextSprite(this.displayTitle(title), this.titleStyle, "14px sans-serif");
+			this.titleTextSprite = new TextSprite(title, this.titleStyle, "14px sans-serif");
 		}
 	}
 
