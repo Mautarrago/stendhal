@@ -10,6 +10,7 @@
  ***************************************************************************/
 
 import { RPEntity } from "./RPEntity";
+import { ptNPC } from "../util/PortugueseBRContent";
 
 import { EntityOverlayRegistry } from "../data/EntityOverlayRegistry";
 
@@ -26,6 +27,10 @@ export class NPC extends RPEntity {
 		super();
 		this["hp"] = 100;
 		this["base_hp"] = 100;
+	}
+
+	override say(text: string, rangeSquared?: number) {
+		super.say(ptNPC(text), rangeSquared);
 	}
 
 	override set(key: string, value: any) {

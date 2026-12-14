@@ -9,6 +9,7 @@
  *                                                                         *
  ***************************************************************************/
 
+import { ptKeyword } from "../../util/PortugueseBRContent";
 import { ui } from "../UI";
 import { DialogContentComponent } from "../toolkit/DialogContentComponent";
 import { Chat } from "../../util/Chat";
@@ -74,7 +75,7 @@ export class ChatOptionsDialog extends DialogContentComponent {
 		}
 
 		if (custom_options.length > 0) {
-			this.addGroup("Custom", custom_options);
+			this.addGroup("Personalizado", custom_options);
 		}
 	}
 
@@ -98,7 +99,8 @@ export class ChatOptionsDialog extends DialogContentComponent {
 		for (let idx = 0; idx < options.length; idx++) {
 			const button = document.createElement("button");
 			button.className = "shortcut-button";
-			button.innerText = options[idx];
+			button.dataset.keyword = options[idx];
+			button.innerText = ptKeyword(options[idx]);
 			button.onclick = () => {
 				this.onButtonPressed(button);
 			};
@@ -119,7 +121,7 @@ export class ChatOptionsDialog extends DialogContentComponent {
 			button.style.removeProperty("background-color");
 		}, 600);
 
-		let keyword = button.innerText;
+		let keyword = button.dataset.keyword || button.innerText;
 		if (keyword.endsWith("...")) {
 			// add to chat input instead of sending text
 			while (keyword.endsWith(".")) {
@@ -143,7 +145,7 @@ export class ChatOptionsDialog extends DialogContentComponent {
 	public static createOptions() {
 		const wstate = stendhal.config.getWindowState("shortcuts");
 		const content = new ChatOptionsDialog();
-		const dialog = ui.createSingletonFloatingWindow("Chat Options", content, wstate.x, wstate.y);
+		const dialog = ui.createSingletonFloatingWindow("Opções de conversa", content, wstate.x, wstate.y);
 		dialog.setId("shortcuts");
 		// needed in order to close dialog from within
 		content.setFrame(dialog);

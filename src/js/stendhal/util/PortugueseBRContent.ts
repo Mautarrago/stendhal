@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+// Exact-match display dictionaries; unknown sentences remain original.
+const dialogue: Record<string,string> = {
+  "Hi. I bet you've been sent here to learn about adventuring from me. First, lets see what you're made of. Go and kill a rat outside, you should be able to find one easily. Do you want to learn how to attack it, before you go? #Yes?": "Olá! Aposto que mandaram você aqui para aprender sobre aventuras comigo. Primeiro, vamos ver do que você é capaz. Vá lá fora e derrote um rato. Será fácil encontrar um. Quer aprender como atacá-lo antes de ir? #Yes (sim)?",
+  "Hi again, how can I #help you this time?": "Olá novamente! Como posso ajudar desta vez? Digite #help (ajuda).",
+  "As I say, I'm a retired adventurer, and now I teach people. Do you want me to teach you what I know? #Yes?": "Sou um aventureiro aposentado e agora ensino as pessoas. Quer aprender comigo? #Yes (sim)?",
+  "My job was to guard the people of Semos from any creature that might escape from vile dungeons. I have now retired, and with all our young people away battling Blordrough's evil legions to the south, the monsters down there are getting more confident about coming to the surface. Semos will need help from people like your good self. Ask the Mayor for what task he needs doing.": "Meu trabalho era proteger o povo de Semos das criaturas que escapassem das masmorras. Agora estou aposentado, e nossos jovens estão no sul lutando contra as legiões malignas de Blordrough. Os monstros estão ficando mais ousados e vindo à superfície. Semos precisará da ajuda de pessoas como você. Pergunte ao prefeito qual tarefa precisa ser feita.",
+  "Well, back when I was a young adventurer, I clicked on my enemies to attack them. I'm sure that will work for you, too. Good luck, and come back once you are done.": "Quando eu era um jovem aventureiro, clicava nos inimigos para atacá-los. Tenho certeza de que funcionará para você também. Boa sorte! Volte quando terminar.",
+  "Fine, you seem like an intelligent type. I'm sure you'll work it out!": "Tudo bem, você parece inteligente. Tenho certeza de que vai conseguir!",
+  "I see you haven't managed to kill a rat yet. Do you need me to tell you how to fight them? #Yes?": "Vejo que ainda não derrotou um rato. Precisa que eu ensine como lutar contra eles? #Yes (sim)?",
+  "You killed the rat! Now, I guess you want to explore. Do you want to know the way to Semos?": "Você derrotou o rato! Agora imagino que queira explorar. Quer saber o caminho para Semos?",
+  "Follow the path through this village to the east, and you can't miss Semos. If you go and speak to Monogenes, the old man in this picture, he will give you a map. Here's 5 money to get you started. Bye bye!": "Siga o caminho pela vila em direção ao leste e encontrará Semos. Converse com Monogenes, o idoso desta imagem, e ele lhe dará um mapa. Aqui estão 5 moedas para começar. Até logo!",
+  "You ran off pretty fast after coming to tell me you killed that rat! I was about to give you a little tip. Do you want it?": "Você saiu depressa depois de me contar que derrotou o rato! Eu ia lhe dar uma dica e uma gratificação. Quer receber?",
+  "Hello again. Have you come to learn more from me?": "Olá de novo. Veio aprender mais comigo?",
+  "Perhaps you have found Semos dungeons by now. The corridors are pretty narrow down there, so there's a trick to moving quickly and accurately. Do you like to hear it?": "Talvez já tenha encontrado as masmorras de Semos. Os corredores são estreitos, então existe um truque para se mover rapidamente e com precisão. Quer ouvir?",
+  "Simple, really; just click the place you want to move to. There's a lot more information than I can relate just off the top of my head... do you want to know where to read more?": "É simples: clique no lugar para onde quer ir. Há muito mais informações do que consigo lembrar agora. Quer saber onde ler mais?",
+  "Oh well, I'm sure someone else will stop by for a chat soon. Bye...": "Tudo bem, certamente alguém aparecerá para conversar em breve. Até logo...",
+  "My mouth is dry, but I can't be seen to abandon this teaching room! Could you bring me some #beer from the #tavern?": "Minha boca está seca, mas não posso abandonar esta sala de treinamento! Pode me trazer uma cerveja (#beer) da taverna (#tavern)?",
+  "Thanks all the same, but I don't want to get too heavily into drinking; I'm still on duty, you know! I'll need my wits about me if a student shows up...": "Obrigado, mas não quero beber demais. Ainda estou de serviço! Preciso estar atento se aparecer algum aluno...",
+  "Thanks! I'll be right here, waiting. And guarding, of course.": "Obrigado! Estarei aqui esperando. E fazendo a guarda, claro.",
+  "Oh, well forget it then. I guess I'll just hope for it to start raining, and then stand with my mouth open.": "Ah, esqueça então. Vou torcer para chover e ficar de boca aberta.",
+  "Hey, I'm still waiting for that beer, remember? Anyway, what can I do for you?": "Ei, ainda estou esperando aquela cerveja, lembra? Enfim, como posso ajudar?",
+  "If you don't know where the inn is, you could ask old Monogenes; he's good with directions. Are you going to help?": "Se não sabe onde fica a estalagem, pergunte ao velho Monogenes. Ele conhece bem os caminhos. Vai me ajudar?",
+  "A bottle of cool beer from #Margaret will be more than enough. So, will you do it?": "Uma garrafa de cerveja gelada da #Margaret será suficiente. E então, vai me ajudar?",
+  "Margaret is the pretty maid in the tavern, of course! Quite a looker, too... heh. Will you go for me?": "Margaret é a moça bonita da taverna, claro! Vai lá por mim?",
+  "Hey! Is that beer for me?": "Ei! Essa cerveja é para mim?",
+  "Drat! You remembered that I asked you for one, right? I could really use it right now.": "Droga! Lembra que eu pedi uma cerveja? Eu bem que precisava dela agora.",
+  "*glug glug* Ah! That hit the spot. Let me know if you need anything, ok?": "*glup glup* Ah! Era tudo que eu precisava. Avise se precisar de algo, certo?"
+};
+const quest: Record<string,string> = {
+  "Meet Hayunn Naratha": "Conheça Hayunn Naratha",
+  "Hayunn Naratha can teach young heroes important basics of the Stendhal world.": "Hayunn Naratha pode ensinar aos jovens heróis os fundamentos do mundo de Stendhal.",
+  "Hayunn Naratha is the first guy I ever met in this world, he challenged me to kill a rat.": "Hayunn Naratha foi a primeira pessoa que conheci neste mundo. Ele me desafiou a derrotar um rato.",
+  "I killed that rat, I should go back to tell him!": "Derrotei aquele rato. Devo voltar para contar a ele!",
+  "I killed the rat. Hayunn will teach me more about the world now.": "Derrotei o rato. Agora Hayunn me ensinará mais sobre o mundo.",
+  "Hayunn gave me a bit of money and told me to go find Monogenes in Semos City, who will give me a map.": "Hayunn me deu algumas moedas e disse para procurar Monogenes na cidade de Semos, que me dará um mapa.",
+  "Hayunn told me lots of useful information about how to survive, and gave me a studded shield and some money.": "Hayunn me ensinou informações úteis para sobreviver e me deu um escudo cravejado e algumas moedas.",
+  "Beer for Hayunn": "Cerveja para Hayunn",
+  "Hayunn Naratha, the great warrior in Semos Guard House, wants a beer.": "Hayunn Naratha, o grande guerreiro da casa da guarda de Semos, quer uma cerveja.",
+  "I have talked to Hayunn Naratha.": "Conversei com Hayunn Naratha.",
+  "I do not want to make Hayunn drunk.": "Não quero embriagar Hayunn.",
+  "I promised to buy him a beer from Margaret in Semos Tavern.": "Prometi comprar uma cerveja de Margaret na taverna de Semos.",
+  "I have a bottle of beer.": "Tenho uma garrafa de cerveja.",
+  "I gave the beer to Hayunn. He paid me 20 gold coins and I got some experience.": "Entreguei a cerveja a Hayunn. Recebi 20 moedas de ouro e um pouco de experiência."
+};
+const descriptions: Record<string,string> = {
+  "You see a worn suit of leather armor. It will provide only minimal protection.": "Você vê uma armadura de couro desgastada. Ela oferece apenas proteção mínima.",
+  "You see a wooden arrow. With a supply of arrows in one hand and a bow in the other you can attack from a distance.": "Você vê uma flecha de madeira. Com flechas em uma mão e um arco na outra, você pode atacar à distância.",
+  "You see a simple pair of leather boots to give your feet some protection.": "Você vê um par simples de botas de couro que oferece alguma proteção aos pés.",
+  "You see a wooden club. It won't kill much but is better than no weapon.": "Você vê uma clava de madeira. Ela não é muito poderosa, mas é melhor do que ficar sem arma.",
+  "You see a flask. It's good for storing medicine.": "Você vê um frasco. É bom para guardar medicamentos.",
+  "You see a hand drawn map, but no matter how you look at it, nothing on it looks familiar.": "Você vê um mapa desenhado à mão, mas por mais que o examine, nada parece familiar.",
+  "You see a beer. On a hot summer day, it would taste great.": "Você vê uma cerveja. Seria ótima em um dia quente de verão.",
+  "You see a bottle of fresh spring water. It's really tasty and fresh.": "Você vê uma garrafa de água fresca de nascente. É saborosa e refrescante.",
+  "You see an antidote, to cure you of poison and protect you for a while.": "Você vê um antídoto que cura o envenenamento e protege você por um tempo.",
+  "You see a minor potion. It's not much but may save you in a tight spot.": "Você vê uma poção menor. Não é muito, mas pode salvar você em uma situação difícil.",
+  "You see a bowl of fish soup. Its contents fill you up.": "Você vê uma tigela de sopa de peixe. Ela é bem nutritiva.",
+  "You see a potion. Take it to battle and you may survive longer.": "Você vê uma poção. Leve-a para a batalha e poderá sobreviver por mais tempo.",
+  "You see a greater potion, invaluable in battle.": "Você vê uma poção maior, inestimável em batalha.",
+  "You see a nice shiny apple.": "Você vê uma bela maçã brilhante.",
+  "You see a carrot. It can be an ingredient, or you can eat it.": "Você vê uma cenoura. Pode usá-la como ingrediente ou comê-la.",
+  "You see a loaf of bread. It is freshly baked and ready to eat.": "Você vê um pão recém-assado e pronto para comer.",
+  "You see some cheese. Eat it and see what happens.": "Você vê um pouco de queijo. Coma e veja o que acontece.",
+  "You see a piece of meat.": "Você vê um pedaço de carne.",
+  "You see a leather helmet, it seems more like a hat than a defensive item.": "Você vê um capacete de couro que parece mais um chapéu do que um item de defesa.",
+  "You see a studded shield. It's a little dented but seems robust enough.": "Você vê um escudo cravejado. Está um pouco amassado, mas parece resistente.",
+  "You see a wooden shield. It is made of cheap wood and heavily used. However, it still seems to offer you some kind of basic protection.": "Você vê um escudo de madeira barata e bastante usado. Ainda assim, parece oferecer alguma proteção básica.",
+  "You see a dagger, it is little more than decorative but you can jab pretty fast with it.": "Você vê uma adaga quase decorativa, mas com ela pode desferir golpes rápidos.",
+  "You see a well kept short sword which will be easy to carry as you travel.": "Você vê uma espada curta bem conservada, fácil de carregar durante viagens.",
+  "You see a sharp sword which might even be worth a little.": "Você vê uma espada afiada que talvez valha algum dinheiro.",
+  "You see a wooden training sword not even useful for cutting butter. But it is light and easy to swing.": "Você vê uma espada de treino de madeira que nem corta manteiga, mas é leve e fácil de manejar.",
+  "You see a bat, it will seek your blood, don't be distracted...": "Você vê um morcego. Ele procurará seu sangue; não se distraia...",
+  "You see a wolf. It is wild and very hungry!": "Você vê um lobo selvagem e muito faminto!",
+  "You see a small rat that seems to be extremely hungry.": "Você vê um rato pequeno que parece extremamente faminto.",
+  "You see a caverat which is dirty and loves the dungeons.": "Você vê um rato de caverna sujo que adora as masmorras.",
+  "You see Hayunn Naratha. Beneath his grey hair and tatty armor you see glinting clever eyes and wiry muscles.": "Você vê Hayunn Naratha. Sob os cabelos grisalhos e a armadura desgastada, percebe olhos inteligentes e músculos firmes."
+};
+function get(d:Record<string,string>,s:string):string { return Object.prototype.hasOwnProperty.call(d,s) ? d[s] : s; }
+export function ptNPC(s:string):string {return get(dialogue,s);}
+export function ptQuest(s:string):string {return get(quest,s);}
+export function ptDescription(s:string):string {return get(descriptions,s);}
+const keywords: Record<string,string> = {hello:"Olá",hi:"Oi",bye:"Tchau",goodbye:"Até logo",yes:"Sim",no:"Não",help:"Ajuda",job:"Profissão",quest:"Missão",task:"Tarefa",offer:"Ofertas",buy:"Comprar",sell:"Vender",beer:"Cerveja",tavern:"Taverna",heal:"Curar",map:"Mapa",trade:"Negociar",name:"Nome",food:"Comida",bank:"Banco"};
+export function ptKeyword(s:string):string { const key=s.endsWith("...")?s.slice(0,-3):s; return get(keywords,key)+(s.endsWith("...")&&Object.prototype.hasOwnProperty.call(keywords,key)?"...":s.endsWith("...")?"...":""); }

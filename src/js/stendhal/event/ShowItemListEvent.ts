@@ -10,6 +10,7 @@
  *                                                                         *
  ***************************************************************************/
 
+import { ptDescription } from "../util/PortugueseBRContent";
 import { RPEvent } from "marauroa";
 
 import { Paths } from "../data/Paths";
@@ -76,7 +77,7 @@ export class ShowItemListEvent extends RPEvent {
 		const thead = document.createElement("thead");
 		const headerRow = document.createElement("tr");
 
-		const headers = ["Item", "Price", "Description"];
+		const headers = ["Item", "Preço", "Descrição"];
 		for (const text of headers) {
 			const th = document.createElement("th");
 			th.textContent = text;
@@ -109,7 +110,7 @@ export class ShowItemListEvent extends RPEvent {
 
 			// Description
 			const descCell = document.createElement("td");
-			descCell.innerHTML = Chat.formatLogEntry(i.desc);
+			descCell.innerHTML = Chat.formatLogEntry(ptDescription(i.desc));
 			row.appendChild(descCell);
 
 			tbody.appendChild(row);

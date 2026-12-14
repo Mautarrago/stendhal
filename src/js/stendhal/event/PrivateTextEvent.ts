@@ -10,6 +10,7 @@
  ***************************************************************************/
 
 import { Chat } from "util/Chat";
+import { ptDescription } from "../util/PortugueseBRContent";
 import { ptSystemMessage } from "../util/PortugueseBR";
 import { RPEvent } from "marauroa"
 import { stendhal } from "stendhal";
@@ -29,7 +30,7 @@ export class PrivateTextEvent extends RPEvent {
 		const ttype = this["texttype"].toLowerCase();
 		const original = this["text"].replace(/\\r\\n/g, "\n").replace(/\\r/g, "\n");
 
-		const msg = ptSystemMessage(ttype, original);
+		const msg = ttype === "examine" ? ptDescription(original) : ptSystemMessage(ttype, original);
 
 		let profile;
 		if (this.hasOwnProperty("profile")) {

@@ -14,6 +14,7 @@ import { MenuItem } from "../action/MenuItem";
 import { Paths } from "../data/Paths";
 import { TextSprite } from "../sprite/TextSprite";
 import { Entity } from "./Entity";
+import { ptItem } from "../util/PortugueseBRItems";
 import { ItemMap } from "./ItemMap";
 
 import { marauroa } from "marauroa";
@@ -143,13 +144,16 @@ export class Item extends Entity {
 	}
 
 	public getToolTip(): string {
+		const name = this["name"] || this["_name"] || "";
+		const translated = ptItem(name);
+		const label = translated === name ? name : translated + " (" + name + ")";
 		if (this["class"] === "scroll" && this["dest"]) {
 			const dest = this["dest"].split(",");
 			if (dest.length > 2) {
-				return dest[0] + " " + dest[1] + "," + dest[2];
+				return label + "\n" + dest[0] + " " + dest[1] + "," + dest[2];
 			}
 		}
-		return "";
+		return label;
 	}
 
 	public isAnimated(): boolean {

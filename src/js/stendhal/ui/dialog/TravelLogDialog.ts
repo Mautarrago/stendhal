@@ -9,6 +9,7 @@
  *                                                                         *
  ***************************************************************************/
 
+import { ptQuest } from "../../util/PortugueseBRContent";
 import { ptLabel } from "../../util/PortugueseBR";
 import { Paths } from "../../data/Paths";
 import { DialogContentComponent } from "../toolkit/DialogContentComponent";
@@ -139,7 +140,7 @@ export class TravelLogDialog extends DialogContentComponent {
 		for (var i = 0; i < dataItems.length; i++) {
 			const currentItem = dataItems[i];
 			html += "<option value=\"" + HTMLUtil.esc(currentItem) + "\">"
-				+ HTMLUtil.esc(currentItem);
+				+ HTMLUtil.esc(ptQuest(currentItem));
 			if (this.repeatable[currentItem]) {
 				html += " (R)";
 			}
@@ -167,21 +168,21 @@ export class TravelLogDialog extends DialogContentComponent {
 
 		const detailsSpan = document.createElement("span");
 
-		detailsSpan.innerHTML = "<h3>" + HTMLUtil.esc(selectedItem) + "</h3>";
+		detailsSpan.innerHTML = "<h3>" + HTMLUtil.esc(ptQuest(selectedItem)) + "</h3>";
 		if (this.repeatable[selectedItem]) {
 			detailsSpan.innerHTML += "<p id=\"travellogrepeatable\">"
 				+ "<img src=\"" + Paths.gui + "/rp.png\" /> <em>Posso repetir esta missão.</em></p>";
 		}
 
 		detailsSpan.innerHTML += "<p id=\"travellogdescription\">"
-				+ HTMLUtil.esc(description) + "</p>";
+				+ HTMLUtil.esc(ptQuest(description)) + "</p>";
 
 		const ul = document.createElement("ul");
 		ul.className = "uniform";
 
 		for (var i = 0; i < dataItems.length; i++) {
 			let content = []
-			let html = HTMLUtil.esc(dataItems[i], ["em", "tally"]);
+			let html = HTMLUtil.esc(ptQuest(dataItems[i]), ["em", "tally"]);
 			if (html.includes("<tally>") && html.includes("</tally>")) {
 				content = HTMLUtil.formatTallyMarks(html);
 			} else {

@@ -10,6 +10,7 @@
  *                                                                         *
  ***************************************************************************/
 
+import { ptCreature } from "../util/PortugueseBR";
 import { RPEvent } from "marauroa"
 
 import { ui } from "../ui/UI";
@@ -32,7 +33,7 @@ export class BestiaryEvent extends RPEvent {
 
 		// --- title & headers --- //
 
-		const header = ["Bestiary:", "\"???\" = unknown"];
+		const header = ["Bestiário:", "\"???\" = desconhecido"];
 		const hasRare = this["enemies"].includes("(rare)");
 		const hasAbnormal = this["enemies"].includes("(abnormal)");
 
@@ -47,7 +48,7 @@ export class BestiaryEvent extends RPEvent {
 					subheader += " and \"abnormal\"";
 				}
 			}
-			header[1] = subheader + " creatures not required for achievements";
+			header[1] = subheader + " (criaturas não exigidas para conquistas)";
 		}
 
 		// --- contents --- //
@@ -73,9 +74,9 @@ export class BestiaryEvent extends RPEvent {
 		}
 		t2.classList.add("center-text");
 		t3.classList.add("center-text");
-		t1.textContent = "Name";
+		t1.textContent = "Nome";
 		t2.textContent = "Solo";
-		t3.textContent = "Shared";
+		t3.textContent = "Em grupo";
 
 		col1.appendChild(t1);
 		col2.appendChild(t2);
@@ -101,7 +102,7 @@ export class BestiaryEvent extends RPEvent {
 			l2.classList.add("center-text");
 			l3.classList.add("center-text");
 
-			l1.textContent = info[0];
+			l1.textContent = ptCreature(info[0].replace(/ \((rare|abnormal)\)$/, "")) + (info[0].endsWith(" (rare)") ? " (raro)" : info[0].endsWith(" (abnormal)") ? " (anormal)" : "");
 			l2.textContent = solo;
 			l3.textContent = shared;
 
