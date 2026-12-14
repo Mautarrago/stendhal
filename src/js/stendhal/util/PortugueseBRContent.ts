@@ -5,6 +5,7 @@ import { itemDescriptionsB } from "./PortugueseBRDescriptionsB";
 import { itemDescriptionsC } from "./PortugueseBRDescriptionsC";
 import { itemDescriptionsD } from "./PortugueseBRDescriptionsD";
 import { ptItem } from "./PortugueseBRItems";
+import { moreDialogue } from "./PortugueseBRNPCMore";
 import { autoPortuguese } from "./PortugueseBRAuto";
 import { regionalDialogue } from "./PortugueseBRNPCRegions";
 import { semosExtraDialogue } from "./PortugueseBRNPCSemosExtra";
@@ -85,7 +86,7 @@ const descriptions: Record<string,string> = {
   "You see Hayunn Naratha. Beneath his grey hair and tatty armor you see glinting clever eyes and wiry muscles.": "Você vê Hayunn Naratha. Sob os cabelos grisalhos e a armadura desgastada, percebe olhos inteligentes e músculos firmes."
 };
 function get(d:Record<string,string>,s:string):string { return Object.prototype.hasOwnProperty.call(d,s) ? d[s] : s; }
-export function ptNPC(s:string):string {const manual=ptPersonalGreeting(ptTradeDialogue(get(semosExtraDialogue,get(regionalDialogue,get(semosDialogue,get(dialogue,s)))))); return manual===s ? get(autoPortuguese,s) : manual;}
+export function ptNPC(s:string):string {const manual=ptPersonalGreeting(ptTradeDialogue(get(semosExtraDialogue,get(regionalDialogue,get(semosDialogue,get(dialogue,s)))))); return manual===s ? (Object.prototype.hasOwnProperty.call(moreDialogue,s) ? moreDialogue[s] : get(autoPortuguese,s)) : manual;}
 export function ptQuest(s:string):string {return Object.prototype.hasOwnProperty.call(quest,s) ? quest[s] : get(autoPortuguese,s);}
 const itemDescriptions: Record<string,string> = {...descriptions,...itemDescriptionsA,...itemDescriptionsB,...itemDescriptionsC,...itemDescriptionsD};
 const descriptionKeys = Object.keys(itemDescriptions).sort((a,b)=>b.length-a.length);
