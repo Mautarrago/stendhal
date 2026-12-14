@@ -37,7 +37,21 @@ public class ServerIniConfiguration {
 	private final Date generationDate;
 
 	public ServerIniConfiguration(DatabaseConfiguration databaseConfiguration, Integer keySize) {
-		this(databaseConfiguration, RSAKey.generateKey(keySize), new Date());
+		this(databaseConfiguration, generateStandardRSAKey(keySize), new Date());
+	}
+
+	// Generate independent RSA primes using the JDK provider instead of the legacy slow generator.
+	private static RSAKey generateStandardRSAKey(int keySize) {
+		try {
+			java.security.KeyPairGenerator generator = java.security.KeyPairGenerator.getInstance("RSA");
+			generator.initialize(Math.max(2048, keySize));
+			java.security.KeyPair pair = generator.generateKeyPair();
+			java.security.interfaces.RSAPublicKey pub = (java.security.interfaces.RSAPublicKey) pair.getPublic();
+			java.security.interfaces.RSAPrivateKey priv = (java.security.interfaces.RSAPrivateKey) pair.getPrivate();
+			return new RSAKey(pub.getModulus(), priv.getPrivateExponent(), pub.getPublicExponent());
+		} catch (java.security.GeneralSecurityException ex) {
+			throw new IllegalStateException("Unable to initialize RSA key", ex);
+		}
 	}
 
 	/**
@@ -73,6 +87,12 @@ public class ServerIniConfiguration {
 		out.println();
 		out.println("# TCP port stendhald will use. ");
 		out.println("tcp_port=" + this.tcpPort);
+		// Render requires the embedded HTTP server to listen on all interfaces.
+		String port = System.getenv("PORT");
+		if (port != null && !port.isEmpty()) {
+			out.println("http_host=0.0.0.0");
+			out.println("http_port=" + Integer.parseInt(port));
+		}
 		out.println();
 		out.println("# World and RP configuration. Don't edit.");
 		out.println("world=" + this.worldImplementation);
