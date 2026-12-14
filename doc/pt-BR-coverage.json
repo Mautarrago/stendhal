@@ -102,7 +102,11 @@
     "Yummy [flavor]! Here, take [tip] moneys!": "protected_token_mismatch"
   },
   "limitations": [
-    "Dynamic sentences and untranslated strings remain original.",
-    "Automatic translations require language and gameplay review."
-  ]
+    "Dynamic sentences not matched by exact dictionaries remain original.",
+    "Automatic translations require gameplay and language review.",
+    "NPC proper names are intentionally preserved.",
+    "Previously rejected entries reviewed for command preservation; this does not establish complete game translation."
+  ],
+  "manual_reviewed_rejected": 95,
+  "remaining_rejected": 0
 }
