@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 // Tradução somente visual. Nunca usar estes textos como IDs ou comandos.
 const labels: Record<string, string> = {
+  "Semos guard house, interior": "Casa da guarda de Semos, interior",
+  "Set Outfit": "Trocar aparência",
+  "Set outfit": "Trocar aparência",
   "Look": "Examinar",
   "Use": "Usar",
   "Attack": "Atacar",
@@ -466,3 +469,33 @@ const creatures: Record<string, string> = {
 export function ptLabel(value: string): string { return Object.prototype.hasOwnProperty.call(labels, value) ? labels[value] : value; }
 export function ptCreature(value: string): string { if (typeof value !== "string") { return value; }
  return Object.prototype.hasOwnProperty.call(creatures, value) ? creatures[value] : value; }
+
+// Localize known system messages only; never modify player chat, NPC triggers or commands.
+const systemMessages: Record<string,string> = {
+  "Tutorial: Hi, welcome to Stendhal. You can move around using the arrow keys or by clicking the mouse.": "Tutorial: Olá, bem-vindo ao Stendhal! Você pode se mover usando as setas do teclado ou clicando com o mouse.",
+  "Tutorial: You can talk to Hayunn Naratha by saying \"hi\".": "Tutorial: Você pode conversar com Hayunn Naratha digitando \"hi\" (oi).",
+  "Tutorial: Talk to Hayunn Naratha again by saying \"hi\".": "Tutorial: Converse novamente com Hayunn Naratha digitando \"hi\" (oi).",
+  "Tutorial: You can get a map of Semos from Monogenes. Start by saying \"hi\". Or you can go down the steps to the dungeons and fight some creatures.": "Tutorial: Você pode conseguir um mapa de Semos com Monogenes. Comece digitando \"hi\". Ou desça as escadas para as masmorras e enfrente algumas criaturas.",
+  "Tutorial: Remember to eat regularly while you fight creatures. Double click on any cheese, meat or other food you have.": "Tutorial: Lembre-se de comer regularmente durante os combates. Dê dois cliques no queijo, na carne ou em outro alimento que tiver.",
+  "Tutorial: Be careful. If you walk deeper and deeper, the creatures will get more powerful. You can run back to Semos to get healed by Carmen.": "Tutorial: Cuidado! Quanto mais fundo você for, mais poderosas serão as criaturas. Você pode voltar a Semos para ser curado por Carmen.",
+  "Tutorial: You can trade with an NPC by saying \"hi\" then asking for their \"offer\". If you want to buy a flask, say \"buy flask\".": "Tutorial: Você pode negociar com um NPC digitando \"hi\" (oi) e depois \"offer\" (oferta). Para comprar um frasco, digite \"buy flask\".",
+  "Tutorial: Eating regularly is essential to restore your health. If you are short of food, visit the farm east and then north of here.": "Tutorial: Comer regularmente é essencial para recuperar sua vida. Se faltar comida, visite a fazenda a leste e depois ao norte daqui.",
+  "Tutorial: That creature with the yellow circle is attacking you! Click on it to fight back.": "Tutorial: A criatura com o círculo amarelo está atacando você! Clique nela para revidar.",
+  "Tutorial: Click on items in corpses to transfer them to your bag.": "Tutorial: Clique nos itens dos corpos para transferi-los para sua mochila.",
+  "Tutorial: You have been marked with the red skull of a player killer. You may find that people are wary of you now. To get it removed, you may speak to Io Flotto in Semos temple.": "Tutorial: Você recebeu a caveira vermelha de matador de jogadores. Outros jogadores podem ficar desconfiados. Para removê-la, converse com Io Flotto no templo de Semos.",
+  "Tutorial: You've just been poisoned. If you didn't drink poison, it was probably a poisonous creature attacking you. Kill poisonous creatures quickly, as you lose more HP each time you are poisoned.": "Tutorial: Você foi envenenado. Se não bebeu veneno, provavelmente uma criatura venenosa o atacou. Derrote essas criaturas rapidamente, pois você perde mais vida a cada envenenamento.",
+  "Tutorial: Have you noticed that this name is printed in white? It is another real human player.": "Tutorial: Percebeu que este nome aparece em branco? É outro jogador real.",
+  "Tutorial: Oh, you have just died. But fortunately death is not permanent in this world.": "Tutorial: Você acabou de morrer. Felizmente, a morte não é permanente neste mundo.",
+  "Tutorial: You received a private message. To reply, Use #/msg #name #message.": "Tutorial: Você recebeu uma mensagem privada. Para responder, use #/msg #nome #mensagem.",
+  "Tutorial: You just got given something! Check your bag and hands.": "Tutorial: Você acabou de receber algo! Confira sua mochila e suas mãos.",
+  "Tutorial: You can find a manual with many pictures and a beginner's guide in the Menu (see upper right hand corner of the Stendhal window).": "Tutorial: Você pode encontrar um manual ilustrado e um guia do iniciante no Menu (canto superior direito da janela do Stendhal).",
+  "Tutorial: Oh, aren't you feeling cold? Right click on yourself and choose \"Set Outfit\" to get dressed.": "Tutorial: Está sentindo frio? Clique com o botão direito em seu personagem e escolha a opção de trocar aparência para se vestir.",
+  "Tutorial: Remember to keep your password completely secret, never tell it to another friend, player, or even admin.": "Tutorial: Mantenha sua senha em segredo. Nunca a revele a amigos, jogadores ou administradores.",
+  "Tutorial: Do you like your outfit? If not, you can change it. Right click on yourself and choose \"Set Outfit\" to experiment with new hair, face, clothes and body.": "Tutorial: Gostou de sua aparência? Você pode alterá-la. Clique com o botão direito em seu personagem e escolha a opção de trocar aparência para experimentar novos cabelos, rostos, roupas e corpos.",
+  "Tutorial: Thank you for continuing to play Stendhal. Now that you have played for some time, it's important that you read the rules, please type #/rules and they will open in a browser.": "Tutorial: Obrigado por continuar jogando Stendhal! Agora que já jogou por algum tempo, leia as regras. Digite #/rules para abri-las no navegador.",
+  "Welcome to Stendhal. Need help? #https://stendhalgame.org/player-guide/ask-for-help.html - please report problems, suggestions and bugs. Remember to keep your password completely secret, never tell to another friend, player, or admin.": "Bem-vindo ao Stendhal! Precisa de ajuda? #https://stendhalgame.org/player-guide/ask-for-help.html - relate problemas, sugestões e erros. Mantenha sua senha em segredo e nunca a revele a amigos, jogadores ou administradores."
+};
+export function ptSystemMessage(type: string, text: string): string {
+  if (type !== "server" && type !== "tutorial") return text;
+  return Object.prototype.hasOwnProperty.call(systemMessages, text) ? systemMessages[text] : text;
+}
