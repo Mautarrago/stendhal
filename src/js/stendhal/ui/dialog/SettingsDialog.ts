@@ -50,23 +50,23 @@ export class SettingsDialog extends TabDialogContentComponent {
 			"effect.weather": stendhal.config.get("effect.weather")
 		};
 
-		this.addTab("General", new GeneralTab(this, this.child("#settings-general")!));
-		this.addTab("Visuals", new VisualsTab(this, this.child("#settings-visuals")!));
-		this.addTab("Sound", new SoundTab(this, this.child("#settings-sound")!));
-		this.addTab("Input", new InputTab(this, this.child("#settings-input")!));
+		this.addTab("Geral", new GeneralTab(this, this.child("#settings-general")!));
+		this.addTab("Visual", new VisualsTab(this, this.child("#settings-visuals")!));
+		this.addTab("Som", new SoundTab(this, this.child("#settings-sound")!));
+		this.addTab("Controles", new InputTab(this, this.child("#settings-input")!));
 
 
 		/* *** buttons *** */
 
-		const btn_reload = this.addButton("Reload", () => {
+		const btn_reload = this.addButton("Recarregar", () => {
 			this.close();
 			location.reload();
 		}, "button-reload");
-		btn_reload.title = "Reloads page if required by changes";
+		btn_reload.title = "Recarrega a página quando necessário";
 		btn_reload.disabled = true;
 
 		const btn_close = this.addCloseButton();
-		btn_close.title = "Close this dialog without reloading page";
+		btn_close.title = "Fecha esta janela sem recarregar a página";
 	}
 
 	public override getConfigId(): string {
