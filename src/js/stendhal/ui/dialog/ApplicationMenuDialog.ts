@@ -30,93 +30,93 @@ export class ApplicationMenuDialog extends DialogContentComponent {
 
 	private actions = [
 			{
-				title: "Account",
+				title: "Conta",
 				children: [
 					{
-						title: "Select character",
+						title: "Selecionar personagem",
 						action: "characterselector"
 					},
 					{
-						title: "Login History",
+						title: "Histórico de acesso",
 						action: "loginhistory"
 					},
 					{
-						title: "Change Password",
+						title: "Alterar senha",
 						action: "changepassword"
 					},
 					{
-						title: "Logout",
+						title: "Sair",
 						action: "logout"
 					}
 				] as MenuAction[]
 			},
 			{
-				title: "Tools",
+				title: "Ferramentas",
 				children: [
 					{
-						title: "Take Screenshot",
+						title: "Capturar tela",
 						action: "screenshot",
 					},
 					/*
 					{
-						title: "Capture Video",
-						alt: "Stop Capture",
+						title: "Gravar vídeo",
+						alt: "Parar gravação",
 						condition: ScreenCapture.isActive,
 						action: "screencap"
 					},
 					*/
 					{
-						title: "Settings",
+						title: "Configurações",
 						action: "settings",
 					}
 				] as MenuAction[]
 			},
 			{
-				title: "Commands",
+				title: "Comandos",
 				children: [
 					{
 						title: "Atlas",
 						action: "atlas",
 					},
 					{
-						title: "Online Players",
+						title: "Jogadores online",
 						action: "who",
 					},
 					{
-						title: "Hall of Fame",
+						title: "Hall da fama",
 						action: "halloffame",
 					},
 					{
-						title: "Travel Log",
+						title: "Diário de aventuras",
 						action: "progressstatus",
 					}
 				] as MenuAction[]
 			},
 			{
-				title: "Help",
+				title: "Ajuda",
 				children: [
 					{
 						title: "Manual",
 						action: "manual",
 					},
 					{
-						title: "FAQ",
+						title: "Perguntas frequentes",
 						action: "faq",
 					},
 					{
-						title: "Beginners Guide",
+						title: "Guia do iniciante",
 						action: "beginnersguide",
 					},
 					{
-						title: "Commands",
+						title: "Comandos",
 						action: "help",
 					},
 					{
-						title: "Rules",
+						title: "Regras",
 						action: "rules",
 					},
 					{
-						title: "About",
+						title: "Sobre",
 						action: "about",
 					}
 				] as MenuAction[]
@@ -128,8 +128,8 @@ export class ApplicationMenuDialog extends DialogContentComponent {
 
 		if (Debug.isActive("screencap")) {
 			this.actions[1].children.push({
-				title: "Capture Video",
-				alt: "Stop Capture",
+				title: "Gravar vídeo",
+				alt: "Parar gravação",
 				condition: ScreenCapture.isActive,
 				action: "screencap"
 			});
