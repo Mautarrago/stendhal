@@ -76,11 +76,6 @@ public class CharacterCreator {
 	 * @return CharacterResult
 	 */
 	public CharacterResult create() {
-		return createWithAdminLevel(0);
-	}
-
-	/** Server-side provisioning only; never takes a privilege level from a client. */
-	public CharacterResult createWithAdminLevel(final int adminLevel) {
 		final Result result = validators.runValidators();
 		if (result != null) {
 			return new CharacterResult(result, character, template);
@@ -99,9 +94,6 @@ public class CharacterCreator {
 			}
 
 			final Player object = Player.createZeroLevelPlayer(character, template);
-			if (adminLevel > 0) {
-				object.setAdminLevel(adminLevel);
-			}
 
 			// monitor new account names
 			final String text = "Character " + character + " (" + username + ") has been created.";
