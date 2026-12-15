@@ -192,9 +192,32 @@ public class StendhalRPRuleProcessor implements IRPRuleProcessor {
 
 			// Remove online info from database.
 			DAORegister.get().get(StendhalWebsiteDAO.class).clearOnlineStatus();
+			provisionBetaGM();
 		} catch (final Exception e) {
 			logger.error("cannot set Context. exiting", e);
 			System.exit(-1);
+		}
+	}
+
+
+	// Explicit test-server provisioning. Never elevate an existing or public signup.
+	private void provisionBetaGM() {
+		final String username = System.getenv("VELKRON_BETA_GM_USER");
+		final String password = System.getenv("VELKRON_BETA_GM_PASSWORD");
+		if (username == null || password == null || !username.matches("[a-z0-9]{4,20}") || password.length() < 16) {
+			return;
+		}
+		final AccountResult account = new AccountCreator(username, password, "").create();
+		if (account.failed()) {
+			logger.warn("Beta GM provisioning skipped: account creation did not succeed. No existing account elevated.");
+			return;
+		}
+		final CharacterResult character = new CharacterCreator(username, username, new RPObject())
+				.createWithAdminLevel(AdministrationAction.REQUIRED_ADMIN_LEVEL_FOR_SUPER);
+		if (character.getResult() == marauroa.common.game.Result.OK_CREATED) {
+			logger.info("Beta GM character provisioned: " + username);
+		} else {
+			logger.warn("Beta GM character provisioning failed: " + character.getResult());
 		}
 	}
 
