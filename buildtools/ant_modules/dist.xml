@@ -819,6 +819,7 @@ export function version(marauroa, stendhal) {
 		<copy todir="${build_webclient}">
 			<fileset dir="${srcjs}">
 				<include name="stendhal.html"/>
+				<include name="index.html"/>
 				<include name="css/**/*.css"/>
 				<include name="stendhal-compiled.js"/>
 				<include name="LICENSE.html"/>
