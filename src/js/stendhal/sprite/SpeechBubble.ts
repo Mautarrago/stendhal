@@ -31,6 +31,8 @@ export class SpeechBubble extends TextBubble {
 	/** Formatted sections. */
 	private parts: Pair<string, string>[];
 	private readonly mobile: boolean;
+	private mobileTop = 0;
+	private mobileBottom = 0;
 
 
 	constructor(text: string, entity: RPEntity) {
@@ -56,6 +58,13 @@ export class SpeechBubble extends TextBubble {
 		this.duration = Math.max(
 				TextBubble.STANDARD_DUR,
 				this.text.length * TextBubble.STANDARD_DUR / 50);
+		if (this.mobile) {
+			this.duration = Math.max(7500, Math.min(25000, this.text.length * 110));
+		}
+	}
+
+	public isNPCSpeech(): boolean {
+		return this.entity.spritePath === "npc";
 	}
 
 	override draw(ctx: RenderingContext2D): boolean {
@@ -90,11 +99,27 @@ export class SpeechBubble extends TextBubble {
 
 
 	private drawMobile(ctx: RenderingContext2D): boolean {
-		if (this.expired()) { return true; }
+		if (this.expired() || (this.isNPCSpeech() && document.documentElement.classList.contains("velkron-chat-only"))) { return true; }
 		if (!this.entity.inView()) { return false; }
 		ctx.save();
 		ctx.font = "16px Arial";
-		const maxWidth = Math.max(100, Math.min(300, ViewPort.get().width - 20));
+		const view = ViewPort.get();
+		const rect = view.getElement().getBoundingClientRect();
+		if (rect.height <= 0 || rect.width <= 0) { ctx.restore(); return false; }
+		const ratio = view.height / rect.height;
+		const minimap = document.getElementById("minimap")!;
+		const panel = document.getElementById("velkron-npc-options");
+		this.mobileTop = Math.max(8, (minimap.getBoundingClientRect().bottom - rect.top + 6) * ratio);
+		this.mobileBottom = view.height - 8;
+		if (panel && panel.getBoundingClientRect().height > 0) {
+			this.mobileBottom = Math.min(this.mobileBottom, (panel.getBoundingClientRect().top - rect.top - 6) * ratio);
+		}
+		if (this.mobileBottom - this.mobileTop < 64) {
+			this.mobileTop = 8;
+			this.mobileBottom = view.height - 8;
+		}
+		const maxWidth = Math.max(80, Math.min(340, view.width - 24));
+		const maxLines = Math.max(1, Math.min(7, Math.floor((this.mobileBottom - this.mobileTop - 12) / 20)));
 		const lines: string[] = [];
 		let line = "";
 		for (const word of this.text.split(/\s+/)) {
@@ -108,9 +133,9 @@ export class SpeechBubble extends TextBubble {
 			}
 		}
 		if (line) { lines.push(line); }
-		if (lines.length > 5) {
-			lines.length = 4;
-			lines.push("… veja a fala completa no chat");
+		if (lines.length > maxLines) {
+			lines.length = maxLines - 1;
+			lines.push("… texto completo no chat");
 		}
 		this.width = Math.min(maxWidth, Math.max(80, ...lines.map(l => ctx.measureText(l).width + 16)));
 		this.height = lines.length * 20 + 12;
@@ -131,7 +156,7 @@ export class SpeechBubble extends TextBubble {
 		if (this.mobile) {
 			const view = ViewPort.get();
 			const x = this.entity["_x"] * 32 + 16 - this.width / 2;
-			return Math.max(view.offsetX + 2, Math.min(x, view.offsetX + view.width - this.width - 2));
+			return Math.max(view.offsetX + 10, Math.min(x, view.offsetX + view.width - this.width - 8));
 		}
 		let x = this.entity["_x"] * 32 + (32 * this.entity["width"]);
 		if (this.entity.inView()) {
@@ -146,7 +171,13 @@ export class SpeechBubble extends TextBubble {
 	override getY(): number {
 		if (this.mobile) {
 			const view = ViewPort.get();
-			return Math.max(view.offsetY + 2, this.entity["_y"] * 32 - 28 - this.height);
+			const top = view.offsetY + this.mobileTop;
+			const bottom = view.offsetY + (this.mobileBottom || view.height);
+			const above = this.entity["_y"] * 32 - 32 - this.height;
+			const below = this.entity["_y"] * 32 + 36;
+			if (above >= top && above + this.height <= bottom) { return above; }
+			if (below >= top && below + this.height <= bottom) { return below; }
+			return Math.max(top, Math.min(above, bottom - this.height));
 		}
 		let y = this.entity["_y"] * 32 - 16 - (32 * (this.entity["height"] - 1)) + this.offsetY - TextBubble.adjustY;
 		if (this.entity.inView()) {
