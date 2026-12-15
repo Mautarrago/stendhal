@@ -236,3 +236,15 @@ html.velkron-mobile.velkron-chat-open #velkron-npc-options.active {
 }
 html.velkron-mobile #velkron-npc-options button { min-height: 29px; font-size: 12px; }
 html.velkron-mobile #velkron-npc-options { max-width: 62%; max-height: 28%; }
+
+/* Mobile V4: real minimap stays available outside the status drawer. */
+html.velkron-mobile #client > #minimap {
+	position: absolute; top: 5px; left: 5px; width: 76px; height: 76px;
+	z-index: 9; float: none; box-sizing: border-box;
+	border: 2px solid #bda47c; border-radius: 5px;
+	background: #292019; opacity: .92; image-rendering: pixelated;
+}
+html.velkron-mobile #leftColumn { padding-top: 86px; box-sizing: border-box; }
+html.velkron-mobile .qm-button { width: 28px; height: 28px; z-index: 6; }
+html.velkron-mobile.velkron-keyboard #client > #minimap { visibility: hidden; }
+html.velkron-mobile #velkron-npc-options.active { max-height: 25%; }
