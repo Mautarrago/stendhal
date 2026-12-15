@@ -176,3 +176,38 @@ html.velkron-mobile #loginpopup {
 	left: 8vw;
 	width: 84vw;
 }
+
+/* Mobile V2: keep gameplay visible; only internal panels can scroll. */
+html.velkron-mobile #middleColumn { height: calc(100% - 38px); }
+html.velkron-mobile #velkron-mobile-bar { height: 38px; padding: 2px; }
+html.velkron-mobile #velkron-mobile-bar button { min-height: 32px; font-size: 12px; }
+html.velkron-mobile #bottomPanel { display: none !important; }
+html.velkron-mobile.velkron-chat-open #bottomPanel { display: flex !important; }
+html.velkron-mobile #chat { height: min(126px, 24dvh); font-size: 12px; }
+html.velkron-mobile #bottomPanel button { min-height: 32px; font-size: 13px; padding: 2px 6px; }
+html.velkron-mobile #leftColumn, html.velkron-mobile #rightColumn { bottom: 38px; max-height: calc(100% - 38px); }
+html.velkron-mobile #joystick-container .joystick-button { touch-action: none; }
+html.velkron-mobile #popupcontainer .windowdiv {
+	position: fixed !important; left: 50% !important; top: 50% !important;
+	transform: translate(-50%, -50%); max-width: calc(100vw - 16px);
+	max-height: calc(var(--velkron-height, 100dvh) - 54px);
+	box-sizing: border-box; overflow: auto; font-size: 13px;
+}
+html.velkron-mobile #popupcontainer .windowtitlebar { position: sticky; top: 0; z-index: 1; }
+html.velkron-mobile #popupcontainer button { min-height: 30px; font-size: 13px; margin: 2px; }
+html.velkron-mobile #popupcontainer .actionmenu, html.velkron-mobile #popupcontainer .shortcuts-dialog { min-width: 0; max-width: 100%; }
+html.velkron-mobile #popupcontainer .dialogcontents { padding: 5px; }
+html.velkron-mobile #popupcontainer .menugroup { margin: 4px 0; }
+#velkron-npc-options { display: none; }
+html.velkron-mobile #velkron-npc-options.active {
+	display: flex; flex-wrap: wrap; gap: 4px; padding: 5px;
+	position: absolute; bottom: 42px; right: 5px; max-width: 58%;
+	max-height: 32%; overflow-y: auto; z-index: 7;
+	background: #292019e8; border: 1px solid #98734e; border-radius: 6px;
+}
+html.velkron-mobile.velkron-chat-open #velkron-npc-options { display: none; }
+html.velkron-mobile #velkron-npc-options button {
+	min-height: 30px; font-size: 12px; padding: 3px 6px;
+	color: #fff; background: #574436; border: 1px solid #98734e; border-radius: 4px;
+}
+html.velkron-mobile #velkron-npc-options strong { flex-basis: 100%; font-size: 12px; color: #ffe9bc; }
