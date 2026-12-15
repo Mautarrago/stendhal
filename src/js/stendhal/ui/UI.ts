@@ -126,6 +126,10 @@ class UI {
 		const canvas = document.getElementById("viewport") as HTMLCanvasElement;
 		const client = document.getElementById("client")!;
 		const chat = document.getElementById("chat")!;
+		const minimap = document.getElementById("minimap")!;
+		const minimapParent = minimap.parentNode!;
+		const minimapAnchor = document.createComment("minimap desktop position");
+		minimapParent.insertBefore(minimapAnchor, minimap);
 		const media = window.matchMedia("(pointer: coarse) and (max-width: 1100px), (max-width: 600px)");
 		const bar = document.createElement("div");
 		bar.id = "velkron-mobile-bar";
@@ -200,6 +204,7 @@ class UI {
 			root.classList.toggle("velkron-mobile", mobile);
 			const visual = window.visualViewport;
 			if (mobile) {
+				if (minimap.parentNode !== client) { client.appendChild(minimap); }
 				const width = Math.round(visual ? visual.width : window.innerWidth);
 				const height = Math.round(visual ? visual.height : window.innerHeight);
 				root.style.setProperty("--velkron-width", width + "px");
@@ -226,6 +231,7 @@ class UI {
 					}
 				}
 			} else if (wasMobile) {
+				minimapParent.insertBefore(minimap, minimapAnchor.nextSibling);
 				root.classList.remove("velkron-status-open", "velkron-bag-open", "velkron-chat-open", "velkron-keyboard");
 				root.style.removeProperty("--velkron-width");
 				root.style.removeProperty("--velkron-height");
