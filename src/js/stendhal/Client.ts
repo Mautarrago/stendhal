@@ -28,6 +28,7 @@ import { ZoneInfoComponent } from "./ui/component/ZoneInfoComponent";
 
 import { ChooseCharacterDialog } from "./ui/dialog/ChooseCharacterDialog";
 import { LoginDialog } from "./ui/dialog/LoginDialog";
+import { CreateAccountDialog } from "./ui/dialog/CreateAccountDialog";
 
 import { DesktopUserInterfaceFactory } from "./ui/factory/DesktopUserInterfaceFactory";
 
@@ -265,9 +266,15 @@ export class Client {
 			let body = document.getElementById("body")!;
 			body.style.cursor = "auto";
 			document.getElementById("loginpopup")!.style.display = "none";
+			const register = new URLSearchParams(window.location.search).get("cadastro") === "1";
+			if (register) {
+				const url = new URL(window.location.href);
+				url.searchParams.delete("cadastro");
+				window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+			}
 			ui.createSingletonFloatingWindow(
-				"Entrar",
-				new LoginDialog(),
+				register ? "Criar conta" : "Entrar",
+				register ? new CreateAccountDialog() : new LoginDialog(),
 				100, 50).enableCloseButton(false);
 		}.bind(this);
 
