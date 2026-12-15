@@ -211,3 +211,28 @@ html.velkron-mobile #velkron-npc-options button {
 	color: #fff; background: #574436; border: 1px solid #98734e; border-radius: 4px;
 }
 html.velkron-mobile #velkron-npc-options strong { flex-basis: 100%; font-size: 12px; color: #ffe9bc; }
+
+/* Mobile V3: independent speech/chat, single NPC panel and keyboard-safe composer. */
+html.velkron-mobile body {
+	inset: auto;
+	top: var(--velkron-top, 0px);
+	left: var(--velkron-left, 0px);
+}
+html.velkron-mobile.velkron-compose-open #bottomPanel { display: flex !important; }
+html.velkron-mobile.velkron-compose-open:not(.velkron-chat-open) #chat { display: none; }
+html.velkron-mobile.velkron-chat-open #chat {
+	height: min(96px, calc(var(--velkron-height, 100dvh) * .18));
+}
+html.velkron-mobile.velkron-keyboard #bottomPanel { order: -1; flex-shrink: 0; }
+html.velkron-mobile.velkron-keyboard #chat { height: min(48px, calc(var(--velkron-height, 100dvh) * .12)); }
+html.velkron-mobile.velkron-keyboard #viewport { min-height: 40px; }
+html.velkron-mobile.velkron-keyboard #qm-main,
+html.velkron-mobile.velkron-keyboard .qm-button,
+html.velkron-mobile.velkron-keyboard #velkron-npc-options { visibility: hidden; }
+html.velkron-mobile #chatinput { font-size: 16px !important; }
+html.velkron-mobile.velkron-chat-open #velkron-npc-options.active {
+	display: flex;
+	bottom: calc(80px + min(96px, calc(var(--velkron-height, 100dvh) * .18)));
+}
+html.velkron-mobile #velkron-npc-options button { min-height: 29px; font-size: 12px; }
+html.velkron-mobile #velkron-npc-options { max-width: 62%; max-height: 28%; }
