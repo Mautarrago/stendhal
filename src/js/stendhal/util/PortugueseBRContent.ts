@@ -119,8 +119,8 @@ export function ptDescription(s:string):string {
  });
  return translated+tail;
 }
-const keywords: Record<string,string> = {hello:"Olá",hi:"Oi",bye:"Tchau",goodbye:"Até logo",yes:"Sim",no:"Não",help:"Ajuda",job:"Profissão",quest:"Missão",task:"Tarefa",offer:"Ofertas",buy:"Comprar",sell:"Vender",beer:"Cerveja",tavern:"Taverna",heal:"Curar",map:"Mapa",trade:"Negociar",name:"Nome",food:"Comida",bank:"Banco"};
-export function ptKeyword(s:string):string { const suffix=s.endsWith("...")?"...":""; const key=suffix?s.slice(0,-3):s; const label=get(keywords,key); return label+suffix; }
+const keywords: Record<string,string> = {hello:"Olá",hi:"Oi",bye:"Tchau",goodbye:"Até logo",yes:"Sim",no:"Não",help:"Ajuda",job:"Profissão",quest:"Missão",task:"Tarefa",offer:"Ofertas",buy:"Comprar",sell:"Vender",beer:"Cerveja",tavern:"Taverna",heal:"Curar",map:"Mapa",trade:"Negociar",patronage:"Patrocínio",name:"Nome",food:"Comida",bank:"Banco"};
+export function ptKeyword(s:string):string { const suffix=s.endsWith("...")?"...":""; const key=(suffix?s.slice(0,-3):s).trim().toLowerCase(); const label=keywords[key] ?? (suffix?s.slice(0,-3):s).trim(); return label+suffix; }
 
 // Only complete, known NPC response formats are localized. Preserve quantities and prices.
 const commerceDialogue: Record<string,string> = {
