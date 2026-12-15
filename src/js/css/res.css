@@ -23,3 +23,156 @@
 		min-height: 2.2em;
 	}
 }
+
+/* Velkron: compact touch layout. Desktop rules remain unchanged. */
+#velkron-mobile-bar { display: none; }
+html.velkron-mobile, html.velkron-mobile body {
+	overflow: hidden !important;
+	overscroll-behavior: none;
+	margin: 0;
+	width: 100%;
+	height: 100%;
+}
+html.velkron-mobile body {
+	position: fixed;
+	inset: 0;
+	width: var(--velkron-width, 100vw);
+	height: var(--velkron-height, 100dvh);
+}
+html.velkron-mobile #client {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+}
+html.velkron-mobile #middleColumn {
+	float: none;
+	position: relative;
+	width: 100%;
+	max-width: none;
+	height: calc(100% - 48px);
+	min-height: 0;
+	overflow: hidden;
+}
+html.velkron-mobile #viewport {
+	flex: 1 1 0;
+	width: 100%;
+	height: 0;
+	min-width: 0;
+	min-height: 0;
+	max-width: none !important;
+	max-height: none !important;
+	touch-action: none;
+	image-rendering: pixelated;
+}
+html.velkron-mobile #bottomPanel {
+	position: static !important;
+	display: flex !important;
+	flex: 0 0 auto;
+	opacity: 1 !important;
+	width: 100% !important;
+	height: auto !important;
+	min-height: 0;
+	left: auto !important;
+	top: auto !important;
+}
+html.velkron-mobile #bottomPanel > .horizontalgroup {
+	flex: 0 0 auto;
+	min-width: 0;
+}
+html.velkron-mobile #chatinput {
+	flex: 1 1 0;
+	width: 0;
+	min-width: 0;
+	font-size: 16px;
+	box-sizing: border-box;
+}
+html.velkron-mobile #bottomPanel button {
+	flex: 0 0 auto;
+	min-height: 36px;
+}
+html.velkron-mobile #chat {
+	box-sizing: border-box;
+	flex: 0 0 auto;
+	height: min(72px, 16dvh);
+	min-height: 0;
+	overflow: auto;
+	font-size: 13px;
+	line-height: 1.3;
+	padding: 4px;
+	overscroll-behavior: contain;
+	touch-action: pan-y;
+}
+html.velkron-mobile.velkron-chat-open #chat {
+	height: min(190px, 32dvh);
+}
+html.velkron-mobile #leftColumn,
+html.velkron-mobile #rightColumn {
+	position: absolute;
+	float: none;
+	top: 0;
+	bottom: 48px;
+	height: auto;
+	max-height: calc(100% - 48px);
+	max-width: 88%;
+	display: none;
+	z-index: 8;
+	overflow: auto;
+	overscroll-behavior: contain;
+	background: var(--background-url);
+	color: var(--text-color);
+	box-shadow: 0 0 12px #0009;
+}
+html.velkron-mobile #leftColumn { left: 0; width: 160px; }
+html.velkron-mobile #rightColumn { right: 0; width: 170px; }
+html.velkron-mobile.velkron-status-open #leftColumn,
+html.velkron-mobile.velkron-bag-open #rightColumn {
+	display: flex;
+}
+html.velkron-mobile #leftColumn #stats { box-sizing: border-box; width: 100%; }
+html.velkron-mobile #minimap { flex-shrink: 0; }
+html.velkron-mobile #velkron-mobile-bar {
+	display: flex;
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 48px;
+	box-sizing: border-box;
+	gap: 3px;
+	padding: 3px;
+	z-index: 10;
+	background: #292019;
+	border-top: 1px solid #80634c;
+}
+html.velkron-mobile #velkron-mobile-bar button {
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 42px;
+	padding: 2px;
+	font-size: 13px;
+	font-weight: bold;
+	color: #fff;
+	background: #574436;
+	border: 1px solid #98734e;
+	border-radius: 5px;
+}
+html.velkron-mobile #velkron-mobile-bar button[aria-pressed="true"] {
+	background: #986d38;
+}
+html.velkron-mobile #joystick-container { position: absolute; z-index: 5; }
+html.velkron-mobile.velkron-keyboard #joystick-container { visibility: hidden; }
+html.velkron-mobile #popupcontainer .windowdiv {
+	max-width: calc(100vw - 12px);
+	max-height: calc(var(--velkron-height, 100dvh) - 12px);
+	overflow: auto;
+	overscroll-behavior: contain;
+	z-index: 20;
+}
+html.velkron-mobile .credential-dialog { max-width: calc(100vw - 35px); }
+html.velkron-mobile .credential-dialog input { max-width: 95%; box-sizing: border-box; }
+html.velkron-mobile #loginpopup {
+	box-sizing: border-box;
+	left: 8vw;
+	width: 84vw;
+}
