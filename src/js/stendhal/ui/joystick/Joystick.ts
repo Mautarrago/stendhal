@@ -166,14 +166,14 @@ export class Joystick extends JoystickImpl {
 		this.outer.style.height = mobile ? "96px" : "";
 		this.inner.style.width = mobile ? "40px" : "";
 		this.inner.style.height = mobile ? "40px" : "";
-		this.radius = Math.floor(this.outer.width / 2);
+		this.radius = mobile ? 48 : Math.floor(this.outer.naturalWidth / 2);
 		const centerX = Joystick.getCenterX();
 		const centerY = Joystick.getCenterY();
 		this.outer.style.left = (centerX - this.radius) + "px";
 		this.outer.style.top = (centerY - this.radius) + "px";
 		// we could call `updateInner` but there is no need for calling checks to keep inside radius here
-		this.inner.style.left = (centerX - Math.floor(this.inner.width / 2)) + "px";
-		this.inner.style.top = (centerY - Math.floor(this.inner.height / 2)) + "px";
+		this.inner.style.left = (centerX - Math.floor((mobile ? 40 : this.inner.naturalWidth) / 2)) + "px";
+		this.inner.style.top = (centerY - Math.floor((mobile ? 40 : this.inner.naturalHeight) / 2)) + "px";
 	}
 
 	/**
