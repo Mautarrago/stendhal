@@ -139,10 +139,60 @@ export class ChatOptionsDialog extends DialogContentComponent {
 		}
 	}
 
+
+	/** Single mobile conversation panel, shared by incoming events and the Falar button. */
+	public static showMobileOptions(manual = false) {
+		let panel = document.getElementById("velkron-npc-options");
+		if (!panel) {
+			panel = document.createElement("div");
+			panel.id = "velkron-npc-options";
+			document.getElementById("client")!.appendChild(panel);
+		}
+		if (manual && panel.classList.contains("active")) {
+			panel.classList.remove("active");
+			return;
+		}
+		panel.replaceChildren();
+		panel.classList.toggle("active", manual || !!Chat.attending);
+		if (!manual && !Chat.attending) { return; }
+		const heading = document.createElement("strong");
+		heading.textContent = Chat.attending || "Conversar";
+		panel.appendChild(heading);
+		const close = document.createElement("button");
+		close.type = "button";
+		close.textContent = "Fechar";
+		close.onclick = () => panel!.classList.remove("active");
+		panel.appendChild(close);
+		const seen = new Set<string>();
+		for (const keyword of Chat.options) {
+			const normalized = keyword.trim().toLowerCase();
+			const key = ChatOptionsDialog.aliases[normalized] || normalized;
+			if (!key || seen.has(key)) { continue; }
+			seen.add(key);
+			const button = document.createElement("button");
+			button.type = "button";
+			button.textContent = ptKeyword(key.replace(/\s+\.\.\.$/, "..."));
+			button.onclick = () => {
+				if (keyword.endsWith("...")) {
+					panel!.classList.remove("active");
+					singletons.getChatInput().setText(keyword.replace(/\.+$/, "").trimEnd() + " ");
+				} else {
+					marauroa.clientFramework.sendAction({type: "chat", text: keyword} as any);
+					singletons.getChatInput().remember(keyword);
+				}
+			};
+			panel.appendChild(button);
+		}
+	}
+
 	/**
 	 * Parses options and creates dialog window.
 	 */
 	public static createOptions() {
+		if (document.documentElement.classList.contains("velkron-mobile")) {
+			ChatOptionsDialog.showMobileOptions(true);
+			return;
+		}
 		const wstate = stendhal.config.getWindowState("shortcuts");
 		const content = new ChatOptionsDialog();
 		const dialog = ui.createSingletonFloatingWindow("Opções de conversa", content, wstate.x, wstate.y);
