@@ -114,9 +114,8 @@ export abstract class TextBubble {
 	onClick(evt: MouseEvent|TouchEvent) {
 		let viewPort = ViewPort.get();
 		const pos = HTMLUtil.extractPosition(evt);
-		const screenRect = document.getElementById("viewport")!.getBoundingClientRect();
-		const pointX = pos.clientX - screenRect.x + viewPort.offsetX;
-		const pointY = pos.clientY - screenRect.y + viewPort.offsetY + TextBubble.adjustY;
+		const pointX = pos.canvasRelativeX + viewPort.offsetX;
+		const pointY = pos.canvasRelativeY + viewPort.offsetY + TextBubble.adjustY;
 		if (this.clipsPoint(pointX, pointY)) {
 			evt.stopPropagation();
 			// remove when clicked or tapped
