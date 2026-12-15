@@ -168,6 +168,13 @@ class UI {
 			schedule();
 		});
 		bar.appendChild(speech);
+		const talk = document.createElement("button");
+		talk.type = "button";
+		talk.textContent = "Falar";
+		talk.addEventListener("click", () => {
+			document.getElementById("keywords-button")!.click();
+		});
+		bar.appendChild(talk);
 		const menu = document.createElement("button");
 		menu.type = "button";
 		menu.textContent = "Menu";
