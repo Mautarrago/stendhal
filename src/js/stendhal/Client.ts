@@ -61,6 +61,7 @@ export class Client {
 	public username?: string;
 	// Registration credentials are held only until the server acknowledges creation.
 	public registration?: {username: string, password: string};
+	private enteringWorld = false;
 
 	/** ID for vetoing click indicator timeout (experimental setting not enabled/visible by default). */
 	private static click_indicator_id: number|undefined = undefined;
@@ -325,6 +326,7 @@ export class Client {
 		};
 
 		marauroa.clientFramework.onAvailableCharacterDetails = (characters: {[key: string]: RPObject}) => {
+			if (this.enteringWorld) return;
 			SingletonFloatingWindow.closeAll();
 			document.documentElement.classList.add("velkron-register-page", "velkron-character-page");
 			document.title = "Meus personagens | Velkron Online";
@@ -339,6 +341,11 @@ export class Client {
 				100, 50).enableCloseButton(false);
 		};
 
+		marauroa.clientFramework.onChooseCharacterNack = () => {
+			this.enteringWorld = false;
+			alert("Não foi possível entrar com este personagem. Entre novamente na conta.");
+			window.location.replace("/stendhal.html");
+		};
 		marauroa.clientFramework.onTransferREQ = function(items: any) {
 			for (var i in items) {
 				if (typeof(items[i]["name"]) == "undefined") {
@@ -374,6 +381,9 @@ export class Client {
 	 * Creates a character selection dialog window.
 	 */
 	chooseCharacter(name: string) {
+		if (this.enteringWorld) return;
+		this.enteringWorld = true;
+		SingletonFloatingWindow.closeAll();
 		document.documentElement.classList.remove("velkron-register-page", "velkron-character-page");
 		window.history.replaceState(null, "", "/stendhal.html");
 		stendhal.session.setCharName(name);

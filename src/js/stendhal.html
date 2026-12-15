@@ -183,7 +183,11 @@
 				<label for="velkron-character-name">Nome do personagem:</label>
 				<input id="velkron-character-name" minlength="4" maxlength="20" pattern="[a-zA-Z]{4,20}" required autocomplete="off" autocapitalize="none">
 				<p>De 4 a 20 letras, sem espaços ou acentos. Use um nome diferente do usuário.</p>
-				<button type="submit">Criar personagem</button>
+				<div class="velkron-appearance">
+					<div class="velkron-preview-pane"><div id="velkron-new-preview"></div><strong>Prévia do personagem</strong><button type="button" id="velkron-random-outfit">Sortear aparência</button></div>
+					<div id="velkron-outfit-controls"></div>
+				</div>
+				<button type="submit" class="velkron-confirm-character">Criar personagem</button>
 			</form>
 			<button type="button" id="logout" class="velkron-portal-logout">Sair da conta</button>
 		</div>

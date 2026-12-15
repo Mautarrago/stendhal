@@ -29,6 +29,7 @@ export class OutfitPreviewComponent extends Component {
 	private dir: Direction;
 	private index: number;
 	private image?: ImageBitmap;
+	private requestId = 0;
 	private bgColor?: string;
 
 
@@ -47,12 +48,14 @@ export class OutfitPreviewComponent extends Component {
 	 *   Outfit coloring.
 	 */
 	setOutfit(outfit: string, coloring?: string) {
+		const request = ++this.requestId;
 		const otemp = Outfit.build(outfit, coloring);
 		otemp.toImage().then((image) => {
+			if (request !== this.requestId) { image.close(); return; }
 			this.image?.close();
 			this.image = image;
 			this.update();
-		});
+		}).catch((error) => console.warn("Outfit preview could not load", error));
 	}
 
 	/**
@@ -141,6 +144,8 @@ export class OutfitPreviewComponent extends Component {
 	}
 
 	close() {
+		++this.requestId;
 		this.image?.close();
+		this.image = undefined;
 	}
 }

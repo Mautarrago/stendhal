@@ -36,7 +36,7 @@ export class LoginDialog extends DialogContentComponent {
 			let password = (this.child("#password") as HTMLInputElement).value;
 			Client.get().username = username;
 			marauroa.clientFramework.login(username, password);
-			this.close();
+			this.componentElement.dispatchEvent(new Event("close"));
 		});
 
 		this.child("a")!.addEventListener("click", (event: Event) => {

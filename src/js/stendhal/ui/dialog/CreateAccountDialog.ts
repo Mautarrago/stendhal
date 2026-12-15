@@ -23,6 +23,9 @@ export class CreateAccountDialog extends DialogContentComponent {
 
 	constructor() {
 		super("createaccountdialog-template");
+		for (const type of ["keydown", "keyup", "keypress"]) {
+			this.componentElement.addEventListener(type, (event) => event.stopPropagation());
+		}
 		this.child("form")!.addEventListener("submit", (event: Event) => {
 			event.preventDefault();
 			let username = (this.child("#username") as HTMLInputElement).value.trim().toLowerCase();
