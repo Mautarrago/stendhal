@@ -121,6 +121,131 @@ class UI {
 
 
 	/** Keep the touch client within the visible browser viewport. */
+
+	/** Four manual references to real, currently owned consumables; no new inventory slots. */
+	private setupVelkronItemShortcuts(client: HTMLElement) {
+		const allowed = new Set<string>(["food|apple|apple","food|lemon|lemon","food|banana|banana","food|cherry|cherry","food|coconut|coconut","food|corn|corn","food|grapes|grapes","food|olive|olive","food|pear|pear","food|pineapple|pineapple","food|pomegranate|pomegranate","food|watermelon|watermelon","food|artichoke|artichoke","food|broccoli|broccoli","food|carrot|carrot","food|cauliflower|cauliflower","food|zucchini|zucchini","food|collard|collard","food|garlic|garlic","food|leek|leek","food|onion|onion","food|lettuce|lettuce","food|spinach|spinach","food|tomato|tomato","food|egg|egg","food|button_mushroom|button mushroom","food|porcini|porcini","food|arctic_char|char","food|cod|cod","food|cod_smoked|smoked cod","food|mackerel|mackerel","food|perch|perch","food|roach|roach","food|clown-fish|clownfish","food|surgeonfish|surgeonfish","food|trout|trout","food|trout_smoked|smoked trout","food|baguette|bread","food|piesmall|pie","food|applepie|apple pie","food|cherrypie|cherry pie","food|fishpie|fish pie","food|crepesuzette|crepes suzette","food|sandwich|sandwich","food|ham_smoked|smoked ham","food|sugar|sugar","food|butter|butter","food|honey|honey","food|icecream|icecream","food|licorice|licorice","food|sausage_on_bun|hotdog","food|cheese_sausage_on_bun|cheeseydog","food|cheesesausage|cheese sausage","food|sausage|sausage","food|tuna_sandwich|tuna sandwich","food|chocolateshake|chocolate shake","food|vanillashake|vanilla shake","food|potato|potato","food|habanero_pepper|habanero pepper","food|pinto_beans|pinto beans","food|cheese|cheese","food|chicken|chicken","food|chocolatebar|chocolate bar","food|fairy_cake|fairy cake","food|ham|ham","food|meat|meat","food|meat_smoked|smoked meat","food|easter_egg|easter egg","food|small_easter_egg|small easter egg","food|grilled_steak|grilled steak","food|pizza|pizza","drink|koboldish_torcibud_mild|mild koboldish torcibud","drink|koboldish_torcibud_strong|strong koboldish torcibud","drink|koboldish_torcibud_vsop|vsop koboldish torcibud","drink|beer|beer","drink|wine|wine","drink|waterbottle|water","drink|pina_colada2|pina colada","drink|tea|tea","drink|milk|milk","drink|minor_potion|minor potion","drink|soup|soup","drink|fish_soup|fish soup","drink|potion|potion","drink|greater_potion|greater potion","drink|mega_potion|mega potion","drink|love_potion|love potion"]);
+		const root = document.documentElement;
+		const panel = document.createElement("div");
+		panel.id = "velkron-item-shortcuts";
+		panel.setAttribute("aria-label", "Atalhos de consumíveis");
+		const picker = document.createElement("div");
+		picker.id = "velkron-item-picker";
+		picker.hidden = true;
+		const selected: (string | undefined)[] = [undefined, undefined, undefined, undefined];
+		let owner = "";
+		let editing = false;
+		let lastUse = 0;
+		const slots: HTMLButtonElement[] = [];
+		const key = (item: any) => [item["class"], item["subclass"], item["name"]].join("|");
+		const current = (): any[] => {
+			const player = marauroa.me;
+			const bag = player && player["bag"];
+			if (!bag) { return []; }
+			const list: any[] = [];
+			for (let i = 0; i < bag.count(); i++) {
+				const item = bag.getByIndex(i);
+				if (item && allowed.has(key(item))) { list.push(item); }
+			}
+			return list;
+		};
+		const label = (item: any) => String(item.getToolTip ? item.getToolTip() : item["name"]);
+		const qty = (item: any) => Math.max(0, Number(item["quantity"] ?? 1) || 0);
+		const refresh = () => {
+			const player = marauroa.me;
+			const name = player ? String(player["name"] || "") : "";
+			if (name !== owner) {
+				owner = name;
+				selected.fill(undefined);
+				picker.hidden = true;
+				editing = false;
+				edit.textContent = "Editar";
+			}
+			const list = current();
+			slots.forEach((button, index) => {
+				const matches = list.filter(item => key(item) === selected[index]);
+				const item = matches[0];
+				const count = matches.reduce((sum, entry) => sum + qty(entry), 0);
+				button.textContent = item ? String(count) : selected[index] ? "0" : "+";
+				button.title = item ? label(item) : selected[index] ? "Sem estoque" : "Adicionar consumível";
+				button.setAttribute("aria-label", "Atalho " + (index + 1) + ": " + button.title);
+				button.classList.toggle("filled", !!item);
+				button.style.backgroundImage = item ? 'url("/data/sprites/items/' + item["class"] + '/' + item["subclass"] + '.png")' : "none";
+			});
+		};
+		const choose = (index: number) => {
+			picker.replaceChildren();
+			const heading = document.createElement("strong");
+			heading.textContent = "Escolher item • atalho " + (index + 1);
+			picker.appendChild(heading);
+			const addButton = (title: string, action: () => void) => {
+				const button = document.createElement("button");
+				button.type = "button";
+				button.textContent = title;
+				button.onclick = action;
+				picker.appendChild(button);
+			};
+			const close = () => { picker.hidden = true; };
+			addButton("Fechar", close);
+			addButton("Remover atalho", () => { selected[index] = undefined; close(); refresh(); });
+			const list = current();
+			const seen = new Set<string>();
+			for (const item of list) {
+				const id = key(item);
+				if (seen.has(id)) { continue; }
+				seen.add(id);
+				addButton(label(item), () => {
+					if (current().some(entry => key(entry) === id)) { selected[index] = id; }
+					close();
+					refresh();
+				});
+			}
+			if (!seen.size) {
+				const notice = document.createElement("span");
+				notice.textContent = "Nenhum alimento ou bebida de recuperação na mochila.";
+				picker.appendChild(notice);
+			}
+			picker.hidden = false;
+		};
+		const edit = document.createElement("button");
+		edit.type = "button";
+		edit.className = "velkron-shortcut-edit";
+		edit.textContent = "Editar";
+		edit.onclick = () => {
+			editing = !editing;
+			edit.textContent = editing ? "Concluir" : "Editar";
+			edit.setAttribute("aria-pressed", String(editing));
+			picker.hidden = true;
+		};
+		for (let i = 0; i < 4; i++) {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "velkron-shortcut";
+			button.onclick = () => {
+				if (editing || !selected[i]) { choose(i); return; }
+				if (!picker.hidden || root.classList.contains("velkron-keyboard")
+						|| SoftwareJoystickController.get().isEngaged()
+						|| !marauroa.me || Date.now() - lastUse < 350) { return; }
+				const item = current().find(entry => key(entry) === selected[i] && qty(entry) > 0);
+				if (!item || !marauroa.currentZoneName) { refresh(); return; }
+				lastUse = Date.now();
+				// Exactly the original bag use action. All effects and permissions remain server-side.
+				marauroa.clientFramework.sendAction({
+					type: "use", target_path: item.getIdPath(), zone: marauroa.currentZoneName
+				});
+			};
+			panel.appendChild(button);
+			slots.push(button);
+		}
+		panel.appendChild(edit);
+		client.appendChild(panel);
+		client.appendChild(picker);
+		refresh();
+		window.setInterval(() => {
+			if (root.classList.contains("velkron-mobile") && document.visibilityState === "visible") { refresh(); }
+		}, 400);
+	}
+
 	private setupVelkronMobileLayout() {
 		const root = document.documentElement;
 		const canvas = document.getElementById("viewport") as HTMLCanvasElement;
@@ -189,6 +314,7 @@ class UI {
 		});
 		bar.appendChild(menu);
 		client.appendChild(bar);
+		this.setupVelkronItemShortcuts(client);
 		const syncButtons = () => {
 			status.setAttribute("aria-pressed", String(root.classList.contains("velkron-status-open")));
 			bag.setAttribute("aria-pressed", String(root.classList.contains("velkron-bag-open")));
