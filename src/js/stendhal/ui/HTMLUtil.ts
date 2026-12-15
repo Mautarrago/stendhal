@@ -106,11 +106,12 @@ export class HTMLUtil {
 			if (["touchmove", "touchend"].indexOf(event.type) > -1) {
 				// touch events target source element
 				const rect = canvas.getBoundingClientRect();
-				pos.offsetX = pos.pageX - rect.left;
-				pos.offsetY = pos.pageY - rect.top;
+				pos.offsetX = pos.clientX - rect.left;
+				pos.offsetY = pos.clientY - rect.top;
 			} else {
-				pos.offsetX = pos.pageX - canvas.offsetLeft;
-				pos.offsetY = pos.pageY - canvas.offsetTop;
+				const rect = canvas.getBoundingClientRect();
+				pos.offsetX = pos.clientX - rect.left;
+				pos.offsetY = pos.clientY - rect.top;
 			}
 		}
 		pos.canvasRelativeX = Math.round(pos.offsetX * canvas.width / canvas.clientWidth);
