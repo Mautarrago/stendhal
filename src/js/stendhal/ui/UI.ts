@@ -119,6 +119,119 @@ class UI {
 		return UI.displayReady;
 	}
 
+
+	/** Keep the touch client within the visible browser viewport. */
+	private setupVelkronMobileLayout() {
+		const root = document.documentElement;
+		const canvas = document.getElementById("viewport") as HTMLCanvasElement;
+		const client = document.getElementById("client")!;
+		const chat = document.getElementById("chat")!;
+		const media = window.matchMedia("(pointer: coarse) and (max-width: 1100px), (max-width: 600px)");
+		const bar = document.createElement("div");
+		bar.id = "velkron-mobile-bar";
+		bar.setAttribute("role", "toolbar");
+		bar.setAttribute("aria-label", "Controles do jogo");
+		const createToggle = (label: string, state: string, other?: string) => {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.textContent = label;
+			button.setAttribute("aria-pressed", "false");
+			button.addEventListener("click", () => {
+				const open = root.classList.toggle(state);
+				if (open && other) {
+					root.classList.remove(other);
+				}
+				syncButtons();
+				if (state === "velkron-chat-open") {
+					chat.scrollTop = chat.scrollHeight;
+				}
+				schedule();
+			});
+			bar.appendChild(button);
+			return button;
+		};
+		const status = createToggle("Status", "velkron-status-open", "velkron-bag-open");
+		const bag = createToggle("Mochila", "velkron-bag-open", "velkron-status-open");
+		const chatButton = createToggle("Chat", "velkron-chat-open");
+		const menu = document.createElement("button");
+		menu.type = "button";
+		menu.textContent = "Menu";
+		menu.addEventListener("click", () => {
+			root.classList.remove("velkron-status-open", "velkron-bag-open");
+			syncButtons();
+			this.showApplicationMenu();
+		});
+		bar.appendChild(menu);
+		client.appendChild(bar);
+		const syncButtons = () => {
+			status.setAttribute("aria-pressed", String(root.classList.contains("velkron-status-open")));
+			bag.setAttribute("aria-pressed", String(root.classList.contains("velkron-bag-open")));
+			chatButton.setAttribute("aria-pressed", String(root.classList.contains("velkron-chat-open")));
+		};
+		let pending = false;
+		let wasMobile = false;
+		let lastWidth = 0;
+		let lastHeight = 0;
+		const update = () => {
+			pending = false;
+			const mobile = media.matches;
+			root.classList.toggle("velkron-mobile", mobile);
+			const visual = window.visualViewport;
+			if (mobile) {
+				const width = Math.round(visual ? visual.width : window.innerWidth);
+				const height = Math.round(visual ? visual.height : window.innerHeight);
+				root.style.setProperty("--velkron-width", width + "px");
+				root.style.setProperty("--velkron-height", height + "px");
+				root.classList.toggle("velkron-keyboard", document.activeElement === document.getElementById("chatinput")
+					&& height < window.innerHeight - 100);
+				const rect = canvas.getBoundingClientRect();
+				const w = Math.round(rect.width);
+				const h = Math.round(rect.height);
+				if (w > 0 && h > 0) {
+					if (canvas.width !== w) { canvas.width = w; }
+					if (canvas.height !== h) { canvas.height = h; }
+				}
+				if (w !== lastWidth || h !== lastHeight || !wasMobile) {
+					lastWidth = w;
+					lastHeight = h;
+					this.onDisplayUpdate();
+					if (!SoftwareJoystickController.get().isEngaged()) {
+						SoftwareJoystickController.get().update();
+					}
+				}
+			} else if (wasMobile) {
+				root.classList.remove("velkron-status-open", "velkron-bag-open", "velkron-chat-open", "velkron-keyboard");
+				root.style.removeProperty("--velkron-width");
+				root.style.removeProperty("--velkron-height");
+				canvas.width = 640;
+				canvas.height = 480;
+				syncButtons();
+				this.onDisplayUpdate();
+				SoftwareJoystickController.get().update();
+			}
+			wasMobile = mobile;
+		};
+		const schedule = () => {
+			if (!pending) {
+				pending = true;
+				window.requestAnimationFrame(update);
+			}
+		};
+		// Apply the class before the native quick menu and joystick are positioned.
+		root.classList.toggle("velkron-mobile", media.matches);
+		window.addEventListener("resize", schedule);
+		window.addEventListener("orientationchange", schedule);
+		media.addEventListener("change", schedule);
+		window.visualViewport?.addEventListener("resize", schedule);
+		window.visualViewport?.addEventListener("scroll", schedule);
+		document.addEventListener("focusin", schedule);
+		document.addEventListener("focusout", schedule);
+		if (typeof ResizeObserver !== "undefined") {
+			new ResizeObserver(schedule).observe(canvas);
+		}
+		schedule();
+	}
+
 	/**
 	 * Instructions to execute when display initialized.
 	 */
@@ -128,6 +241,7 @@ class UI {
 			return;
 		}
 		UI.displayReady = true;
+		this.setupVelkronMobileLayout();
 
 		const chatPanel = this.get(UIComponentEnum.BottomPanel)!;
 		chatPanel.refresh();
