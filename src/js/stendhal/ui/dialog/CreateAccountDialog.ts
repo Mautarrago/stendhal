@@ -10,6 +10,7 @@
  ***************************************************************************/
 
 import { ui } from "../UI";
+import { Client } from "../../Client";
 import { DialogContentComponent } from "../toolkit/DialogContentComponent";
 import { LoginDialog } from "./LoginDialog";
 
@@ -24,7 +25,7 @@ export class CreateAccountDialog extends DialogContentComponent {
 		super("createaccountdialog-template");
 		this.child("form")!.addEventListener("submit", (event: Event) => {
 			event.preventDefault();
-			let username = (this.child("#username") as HTMLInputElement).value;
+			let username = (this.child("#username") as HTMLInputElement).value.trim().toLowerCase();
 			let password = (this.child("#password") as HTMLInputElement).value;
 			let passwordRepeat = (this.child("#passwordrepeat") as HTMLInputElement).value;
 			let email = (this.child("#email") as HTMLInputElement).value;
@@ -36,6 +37,12 @@ export class CreateAccountDialog extends DialogContentComponent {
 				alert("As senhas não coincidem.");
 				return;
 			}
+			const submit = this.child("input[type=submit]") as HTMLInputElement;
+			if (submit.disabled) return;
+			submit.disabled = true;
+			const status = this.child("#velkron-registration-status");
+			if (status) status.textContent = "Criando sua conta...";
+			Client.get().registration = {username, password};
 			marauroa.clientFramework.createAccount(username, password, email);
 		});
 

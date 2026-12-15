@@ -22,7 +22,10 @@
 </head>
 
 <body id="body" class="background">
-	<header id="velkron-account-header"><a href="/index.html"><strong>VELKRON ONLINE</strong></a><a href="/index.html">Voltar ao início</a></header>
+	<header id="velkron-account-header">
+		<div class="velkron-portal-banner"><a href="/index.html" class="velkron-portal-logo"><strong>Velkron</strong><small>ONLINE</small></a><a href="/stendhal.html" class="velkron-portal-play">Jogar agora</a></div>
+		<nav class="velkron-portal-nav" aria-label="Menu"><a href="/index.html">Início</a><a href="/index.html#mundo">O mundo</a><a href="/index.html#guia">Guia do jogador</a><a href="/index.html#novidades">Novidades</a><a class="velkron-portal-guest" href="/stendhal.html">Entrar</a><a class="velkron-portal-guest" href="/criar-conta.html">Criar conta</a><details class="velkron-portal-user"><summary id="velkron-account-name">Minha conta</summary><div><a href="#characters">Meus personagens</a><a href="/index.html">Sair da conta</a></div></details></nav>
+	</header>
 	<div id="client">
 		<div id="leftColumn" class="unselectable mainColumn">
 			<canvas id="minimap" width="128" height="128"></canvas>
@@ -147,11 +150,12 @@
 	<template id="createaccountdialog-template">
 		<div>
 			<form class="credential-dialog">
+			<p class="velkron-form-intro">Crie sua conta gratuitamente. Depois, escolha o nome do seu personagem.</p>
 			<label for="username">Usuário*:</label> <input id="username" autocomplete="username" minlength="6" maxlength="20" required><br>
 			<label for="password">Senha*:</label> <input id="password" type="password" autocomplete="new-password" minlength="6" maxlength="50" required><br>
 			<label for="passwordrepeat">Repita a senha*:</label> <input id="passwordrepeat" type="password" autocomplete="new-password" minlength="6" maxlength="50" required><br>
 			<label for="email">E-mail (opcional):</label> <input id="email" type="email" autocomplete="email"><br>
-			<input type="submit" id="loginbutton" value="Criar conta"> <a id="loginlink" href="#login">Entrar com uma conta existente...</a>
+			<p id="velkron-registration-status" role="status" aria-live="polite"></p><input type="submit" id="loginbutton" value="Criar conta"> <a id="loginlink" href="#login">Entrar com uma conta existente...</a>
 			</form>
 		</div>
 	</template>
@@ -159,19 +163,27 @@
 	<template id="logindialog-template">
 		<div>
 			<form class="credential-dialog">
-			<label for="username">Usuário*:</label> <input id="username" required><br>
-			<label for="password">Senha*:</label> <input id="password" type="password" required><br>
+			<label for="username">Usuário*:</label> <input id="username" autocomplete="username" required><br>
+			<label for="password">Senha*:</label> <input id="password" type="password" autocomplete="current-password" required><br>
 			<button id="loginbutton">Entrar</button> <a id="createlink" href="#create">Criar nova conta...</a>
 			</form>
 		</div>
 	</template>
 
 	<template id="choose-character-template">
-		<div class="verticalgroup">
-			<div id="characters" class="horizontalgroup"></div>
-			<div class="horizontalgroup dialogbuttons">
-				<button type="button" id="logout" class="dialogbutton">Sair</button>
-			</div>
+		<div class="velkron-character-panel">
+			<p>Clique em um personagem abaixo para jogar ou <a href="#velkron-create-character" id="velkron-new-character">crie um novo personagem</a>.</p>
+			<p id="velkron-character-count"></p>
+			<div id="characters" class="velkron-character-list"></div>
+			<p id="velkron-character-status" role="status" aria-live="polite"></p>
+			<form id="velkron-create-character" hidden>
+				<h3>Criar personagem</h3>
+				<label for="velkron-character-name">Nome do personagem:</label>
+				<input id="velkron-character-name" minlength="4" maxlength="20" pattern="[a-zA-Z]{4,20}" required autocomplete="off" autocapitalize="none">
+				<p>De 4 a 20 letras, sem espaços ou acentos. Use um nome diferente do usuário.</p>
+				<button type="submit">Criar personagem</button>
+			</form>
+			<button type="button" id="logout" class="velkron-portal-logout">Sair da conta</button>
 		</div>
 	</template>
 

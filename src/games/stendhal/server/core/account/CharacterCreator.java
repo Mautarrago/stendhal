@@ -76,6 +76,13 @@ public class CharacterCreator {
 	 * @return CharacterResult
 	 */
 	public CharacterResult create() {
+		// Serialize character creation in this server process, including parallel sessions.
+		synchronized (CharacterCreator.class) {
+			return createLocked();
+		}
+	}
+
+	private CharacterResult createLocked() {
 		final Result result = validators.runValidators();
 		if (result != null) {
 			return new CharacterResult(result, character, template);
@@ -91,6 +98,11 @@ public class CharacterCreator {
 				transactionPool.commit(trans);
 				return new CharacterResult(Result.FAILED_PLAYER_EXISTS,
 						character, template);
+			}
+
+			if (characterDAO.getCharacters(trans, username).size() >= 2) {
+				transactionPool.commit(trans);
+				return new CharacterResult(Result.FAILED_TOO_MANY, character, template);
 			}
 
 			final Player object = Player.createZeroLevelPlayer(character, template);

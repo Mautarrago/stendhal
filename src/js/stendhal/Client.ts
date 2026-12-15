@@ -59,6 +59,8 @@ export class Client {
 	 * NOTE: can we replace references to this with value now stored in `util.SessionManager`?
 	 */
 	public username?: string;
+	// Registration credentials are held only until the server acknowledges creation.
+	public registration?: {username: string, password: string};
 
 	/** ID for vetoing click indicator timeout (experimental setting not enabled/visible by default). */
 	private static click_indicator_id: number|undefined = undefined;
@@ -268,10 +270,8 @@ export class Client {
 			document.getElementById("loginpopup")!.style.display = "none";
 			const dedicatedRegister = window.location.pathname.endsWith("/criar-conta.html");
 			const register = dedicatedRegister || new URLSearchParams(window.location.search).get("cadastro") === "1";
-			if (dedicatedRegister) {
-				document.documentElement.classList.add("velkron-register-page");
-				document.title = "Criar conta | Velkron Online";
-			}
+			document.documentElement.classList.add("velkron-register-page");
+			document.title = (register ? "Criar conta" : "Entrar") + " | Velkron Online";
 			if (register) {
 				const url = new URL(window.location.href);
 				url.searchParams.delete("cadastro");
@@ -283,47 +283,58 @@ export class Client {
 				100, 50).enableCloseButton(false);
 		}.bind(this);
 
-		marauroa.clientFramework.onCreateAccountAck = function(username: string) {
-			// TODO: We should login automatically
-			alert("Conta criada com sucesso. Faça login.");
-			if (window.location.pathname.endsWith("/criar-conta.html")) {
+		marauroa.clientFramework.onCreateAccountAck = (username: string) => {
+			const credentials = this.registration;
+			this.registration = undefined;
+			window.history.replaceState(null, "", "/stendhal.html");
+			if (credentials) {
+				this.username = username;
+				SingletonFloatingWindow.closeAll();
+				marauroa.clientFramework.login(username, credentials.password);
+			} else {
 				window.location.replace("/stendhal.html");
-				return;
 			}
-			window.location.reload();
-		}.bind(this);
+		};
 
-		marauroa.clientFramework.onCreateCharacterAck = function(charname: string, _template: any) {
-			// Client.get().chooseCharacter(charname);
-		}.bind(this);
+		marauroa.clientFramework.onCreateAccountNack = (_username: string, reason: Record<string, string>) => {
+			this.registration = undefined;
+			const button = document.querySelector<HTMLInputElement>("#popupcontainer input[type=submit]");
+			if (button) button.disabled = false;
+			const status = document.getElementById("velkron-registration-status");
+			if (status) status.textContent = "Não foi possível criar a conta. Confira o usuário e a senha ou tente outro usuário.";
+			else alert("Não foi possível criar a conta.");
+			console.warn("Account creation rejected:", reason);
+		};
 
-		marauroa.clientFramework.onLoginFailed = function(_reason: string, _text: string) {
-			alert("Falha ao entrar. " + _text);
-			// TODO: Server closes the connection, so we need to open a new one
-			window.location.reload();
-		}.bind(this);
+		marauroa.clientFramework.onCreateCharacterAck = (_charname: string, _template: any) => {
+			// The server sends the refreshed character list immediately after the acknowledgement.
+		};
+
+		marauroa.clientFramework.onCreateCharacterNack = (_charname: string, reason: Record<string, string>) => {
+			const button = document.querySelector<HTMLButtonElement>("#velkron-create-character button[type=submit]");
+			if (button) button.disabled = false;
+			const status = document.getElementById("velkron-character-status");
+			if (status) status.textContent = "Não foi possível criar o personagem. O nome pode estar em uso, reservado ou o limite de dois personagens foi atingido.";
+			console.warn("Character creation rejected:", reason);
+		};
+
+		marauroa.clientFramework.onLoginFailed = (_reason: string, _text: string) => {
+			this.registration = undefined;
+			alert("Não foi possível entrar. Confira seu usuário e senha.");
+			window.location.replace("/stendhal.html");
+		};
 
 		marauroa.clientFramework.onAvailableCharacterDetails = (characters: {[key: string]: RPObject}) => {
 			SingletonFloatingWindow.closeAll();
-			if (!Object.keys(characters).length && this.username) {
-				marauroa.clientFramework.createCharacter(this.username, {});
-				return;
-			}
-			if (window.location.hash) {
-				let name = window.location.hash.substring(1);
-				stendhal.session.setCharName(name);
-			}
-
-			let name = stendhal.session.getCharName();
-			if (name) {
-				Client.get().chooseCharacter(name);
-				return;
-			}
-			let body = document.getElementById("body")!;
-			body.style.cursor = "auto";
+			document.documentElement.classList.add("velkron-register-page", "velkron-character-page");
+			document.title = "Meus personagens | Velkron Online";
+			window.history.replaceState(null, "", "/stendhal.html?pagina=personagens");
+			const account = document.getElementById("velkron-account-name");
+			if (account) account.textContent = this.username || "Minha conta";
+			document.getElementById("body")!.style.cursor = "auto";
 			document.getElementById("loginpopup")!.style.display = "none";
 			ui.createSingletonFloatingWindow(
-				"Escolher personagem",
+				"Meus personagens",
 				new ChooseCharacterDialog(characters),
 				100, 50).enableCloseButton(false);
 		};
@@ -363,6 +374,8 @@ export class Client {
 	 * Creates a character selection dialog window.
 	 */
 	chooseCharacter(name: string) {
+		document.documentElement.classList.remove("velkron-register-page", "velkron-character-page");
+		window.history.replaceState(null, "", "/stendhal.html");
 		stendhal.session.setCharName(name);
 		marauroa.clientFramework.chooseCharacter(name);
 		Chat.log("client", "Carregando o mundo...");

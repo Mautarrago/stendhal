@@ -10,9 +10,7 @@
  ***************************************************************************/
 
 import { Client } from "../../Client";
-import { ui } from "../UI";
 import { DialogContentComponent } from "../toolkit/DialogContentComponent";
-import { CreateAccountDialog } from "./CreateAccountDialog";
 
 import { marauroa } from "marauroa"
 
@@ -32,9 +30,9 @@ export class LoginDialog extends DialogContentComponent {
 			e.stopPropagation();
 		});
 
-		this.child("button")!.addEventListener("click", (event: Event) => {
+		this.child("form")!.addEventListener("submit", (event: Event) => {
 			event.preventDefault();
-			let username = (this.child("#username") as HTMLInputElement).value;
+			let username = (this.child("#username") as HTMLInputElement).value.trim().toLowerCase();
 			let password = (this.child("#password") as HTMLInputElement).value;
 			Client.get().username = username;
 			marauroa.clientFramework.login(username, password);
@@ -43,11 +41,7 @@ export class LoginDialog extends DialogContentComponent {
 
 		this.child("a")!.addEventListener("click", (event: Event) => {
 			event.preventDefault();
-			this.close();
-			ui.createSingletonFloatingWindow(
-				"Criar conta",
-				new CreateAccountDialog(),
-				100, 50);
+			window.location.assign("/criar-conta.html");
 		});
 	}
 
