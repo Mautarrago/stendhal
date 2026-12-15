@@ -833,6 +833,7 @@ export function version(marauroa, stendhal) {
 				replace="data-tileset-path=&quot;/data/tileset&quot;"
 				byline="false"/>
 
+		<copy file="${build_webclient}/stendhal.html" tofile="${build_webclient}/criar-conta.html"/>
 	</target> <!-- webclient_build -->
 
 
