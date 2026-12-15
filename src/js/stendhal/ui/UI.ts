@@ -143,7 +143,10 @@ class UI {
 				}
 				syncButtons();
 				if (state === "velkron-chat-open") {
-					chat.scrollTop = chat.scrollHeight;
+					window.requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
+					if (!open && document.activeElement === document.getElementById("chatinput")) {
+						(document.activeElement as HTMLElement).blur();
+					}
 				}
 				schedule();
 			});
@@ -153,6 +156,18 @@ class UI {
 		const status = createToggle("Status", "velkron-status-open", "velkron-bag-open");
 		const bag = createToggle("Mochila", "velkron-bag-open", "velkron-status-open");
 		const chatButton = createToggle("Chat", "velkron-chat-open");
+		const speech = document.createElement("button");
+		speech.type = "button";
+		speech.textContent = "Balões";
+		speech.setAttribute("aria-pressed", "true");
+		speech.addEventListener("click", () => {
+			const hidden = root.classList.toggle("velkron-chat-only");
+			speech.setAttribute("aria-pressed", String(!hidden));
+			if (hidden) { root.classList.add("velkron-chat-open"); }
+			syncButtons();
+			schedule();
+		});
+		bar.appendChild(speech);
 		const menu = document.createElement("button");
 		menu.type = "button";
 		menu.textContent = "Menu";
@@ -185,8 +200,9 @@ class UI {
 				root.classList.toggle("velkron-keyboard", document.activeElement === document.getElementById("chatinput")
 					&& height < window.innerHeight - 100);
 				const rect = canvas.getBoundingClientRect();
-				const w = Math.round(rect.width);
-				const h = Math.round(rect.height);
+				const w = Math.round(rect.width * 1.28);
+				const h = Math.round(rect.height * 1.28);
+				syncButtons();
 				if (w > 0 && h > 0) {
 					if (canvas.width !== w) { canvas.width = w; }
 					if (canvas.height !== h) { canvas.height = h; }
