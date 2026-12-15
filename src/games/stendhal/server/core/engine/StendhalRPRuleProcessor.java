@@ -200,33 +200,69 @@ public class StendhalRPRuleProcessor implements IRPRuleProcessor {
 	}
 
 
-	// Explicit test-server provisioning. Never elevate an existing or public signup.
+	// Explicit test-server provisioning, using normal password and ownership checks.
 	private void provisionBetaGM() {
 		final String username = System.getenv("VELKRON_BETA_GM_USER");
 		final String password = System.getenv("VELKRON_BETA_GM_PASSWORD");
 		if (username == null && password == null) {
 			return;
 		}
-		if (username == null || !username.matches("[a-z0-9]{4,20}")) {
-			logger.warn("Beta GM provisioning skipped: username missing or invalid (lowercase letters and digits, 4-20).");
+		if (username == null || !username.matches("[a-z0-9]{4,20}") || password == null
+				|| password.length() < 8 || password.length() > 100 || !password.equals(password.trim())) {
+			logger.warn("Beta GM provisioning skipped: invalid username or password configuration.");
 			return;
 		}
-		if (password == null || password.trim().length() < 16 || password.length() > 100 || !password.equals(password.trim())) {
-			logger.warn("Beta GM provisioning skipped: password must contain 16-100 characters without surrounding spaces.");
+		try {
+			final AccountResult account = new AccountCreator(username, password, "").create();
+			if (account.failed() && !verifyBetaAccount(username, password, false)) {
+				logger.warn("Beta GM provisioning skipped: account creation or credential verification failed.");
+				return;
+			}
+			if (verifyBetaAccount(username, password, true)) {
+				logger.info("Beta GM existing character verified: " + username);
+				return;
+			}
+			final CharacterResult character = new CharacterCreator(username, username, new RPObject()).create();
+			if (character.getResult() == marauroa.common.game.Result.OK_CREATED) {
+				logger.info("Beta GM character created: " + username);
+			} else {
+				logger.warn("Beta GM character provisioning failed: " + character.getResult());
+			}
+		} catch (final RuntimeException e) {
+			logger.warn("Beta GM provisioning failed; no privileges granted.");
+		}
+	}
+
+	private boolean verifyBetaAccount(final String username, final String password, final boolean requireCharacter) {
+		final marauroa.server.db.TransactionPool pool = SingletonRepository.getTransactionPool();
+		final marauroa.server.db.DBTransaction transaction = pool.beginWork();
+		try {
+			final marauroa.server.game.db.AccountDAO accountDAO = DAORegister.get().get(marauroa.server.game.db.AccountDAO.class);
+			final marauroa.server.game.db.CharacterDAO characterDAO = DAORegister.get().get(marauroa.server.game.db.CharacterDAO.class);
+			final boolean verified = accountDAO.verifyPassword(transaction, username, password)
+					&& (!requireCharacter || characterDAO.hasActiveCharacter(transaction, username, username));
+			pool.commit(transaction);
+			return verified;
+		} catch (final Exception e) {
+			pool.rollback(transaction);
+			logger.warn("Beta GM credential/ownership verification failed.");
+			return false;
+		}
+	}
+
+	private void authorizeBetaGM(final Player player) {
+		final String username = System.getenv("VELKRON_BETA_GM_USER");
+		final String password = System.getenv("VELKRON_BETA_GM_PASSWORD");
+		if (username == null || password == null || !username.equals(player.getName())
+				|| !username.matches("[a-z0-9]{4,20}") || password.length() < 8 || password.length() > 100
+				|| !password.equals(password.trim())) {
 			return;
 		}
-		logger.info("Beta GM provisioning started.");
-		final AccountResult account = new AccountCreator(username, password, "").create();
-		if (account.failed()) {
-			logger.warn("Beta GM provisioning skipped: account creation result " + account.getResult() + ". No existing account elevated.");
-			return;
-		}
-		final CharacterResult character = new CharacterCreator(username, username, new RPObject())
-				.createWithAdminLevel(AdministrationAction.REQUIRED_ADMIN_LEVEL_FOR_SUPER);
-		if (character.getResult() == marauroa.common.game.Result.OK_CREATED) {
-			logger.info("Beta GM character provisioned: " + username);
+		if (verifyBetaAccount(username, password, true)) {
+			player.setAdminLevel(AdministrationAction.REQUIRED_ADMIN_LEVEL_FOR_SUPER);
+			logger.info("Beta GM authenticated and authorized: " + username);
 		} else {
-			logger.warn("Beta GM character provisioning failed: " + character.getResult());
+			logger.warn("Beta GM authorization refused: credential or ownership mismatch.");
 		}
 	}
 
@@ -536,6 +572,7 @@ public class StendhalRPRuleProcessor implements IRPRuleProcessor {
 				TutorialNotifier.login(player);
 
 				readAdminsFromFile(player);
+				authorizeBetaGM(player);
 				welcome(player);
 
 				// expire outfits
