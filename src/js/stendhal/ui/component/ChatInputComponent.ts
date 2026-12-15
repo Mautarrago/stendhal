@@ -108,14 +108,14 @@ export class ChatInputComponent extends Component {
 	 */
 	public setText(text: string) {
 		if (document.documentElement.classList.contains("velkron-mobile")) {
-			document.documentElement.classList.add("velkron-chat-open");
+			document.documentElement.classList.add("velkron-compose-open", "velkron-keyboard");
 		}
 		const chatPanel = ui.get(UIComponentEnum.BottomPanel)!;
 		if (!chatPanel.isVisible()) {
 			chatPanel.setVisible(true);
 		}
 		this.inputElement.value = text;
-		this.inputElement.focus();
+		this.inputElement.focus({preventScroll: true});
 	}
 
 	/**
@@ -231,6 +231,7 @@ export class ChatInputComponent extends Component {
 		if (this.hasFocus()) {
 			this.inputElement.blur();
 		}
+		document.documentElement.classList.remove("velkron-compose-open", "velkron-keyboard");
 
 		(ui.get(UIComponentEnum.BottomPanel) as ChatPanel).onMessageSent();
 	}
