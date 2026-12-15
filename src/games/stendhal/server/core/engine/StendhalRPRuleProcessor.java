@@ -204,12 +204,21 @@ public class StendhalRPRuleProcessor implements IRPRuleProcessor {
 	private void provisionBetaGM() {
 		final String username = System.getenv("VELKRON_BETA_GM_USER");
 		final String password = System.getenv("VELKRON_BETA_GM_PASSWORD");
-		if (username == null || password == null || !username.matches("[a-z0-9]{4,20}") || password.length() < 16) {
+		if (username == null && password == null) {
 			return;
 		}
+		if (username == null || !username.matches("[a-z0-9]{4,20}")) {
+			logger.warn("Beta GM provisioning skipped: username missing or invalid (lowercase letters and digits, 4-20).");
+			return;
+		}
+		if (password == null || password.trim().length() < 16 || password.length() > 100 || !password.equals(password.trim())) {
+			logger.warn("Beta GM provisioning skipped: password must contain 16-100 characters without surrounding spaces.");
+			return;
+		}
+		logger.info("Beta GM provisioning started.");
 		final AccountResult account = new AccountCreator(username, password, "").create();
 		if (account.failed()) {
-			logger.warn("Beta GM provisioning skipped: account creation did not succeed. No existing account elevated.");
+			logger.warn("Beta GM provisioning skipped: account creation result " + account.getResult() + ". No existing account elevated.");
 			return;
 		}
 		final CharacterResult character = new CharacterCreator(username, username, new RPObject())
