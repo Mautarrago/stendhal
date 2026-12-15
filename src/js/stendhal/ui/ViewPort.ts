@@ -376,6 +376,15 @@ export class ViewPort {
 	 *   Sprite definition.
 	 */
 	addTextSprite(sprite: SpeechBubble) {
+		if (document.documentElement.classList.contains("velkron-mobile")) {
+			// One speech bubble at a time; an NPC reply takes priority over player chatter.
+			if (!sprite.isNPCSpeech() && this.textSprites.some(b => b.isNPCSpeech() && !b.expired())) {
+				return;
+			}
+			for (const previous of this.textSprites.splice(0)) {
+				previous.onRemoved();
+			}
+		}
 		this.textSprites.push(sprite);
 		sprite.onAdded(this.ctx);
 	}
