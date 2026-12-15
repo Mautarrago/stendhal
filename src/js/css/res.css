@@ -160,7 +160,7 @@ html.velkron-mobile #velkron-mobile-bar button {
 html.velkron-mobile #velkron-mobile-bar button[aria-pressed="true"] {
 	background: #986d38;
 }
-html.velkron-mobile #joystick-container { position: absolute; z-index: 5; }
+html.velkron-mobile #joystick-container { position: absolute; top: 0; left: 0; width: 0; height: 0; z-index: 5; }
 html.velkron-mobile.velkron-keyboard #joystick-container { visibility: hidden; }
 html.velkron-mobile #popupcontainer .windowdiv {
 	max-width: calc(100vw - 12px);
