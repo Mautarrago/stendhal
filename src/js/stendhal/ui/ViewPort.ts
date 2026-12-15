@@ -55,8 +55,8 @@ export class ViewPort {
 
 	// dimensions
 	// TODO: remove & use CSS style instead
-	public readonly width: number;
-	public readonly height: number;
+	public get width(): number { return this.getElement().width; }
+	public get height(): number { return this.getElement().height; }
 
 	/** Drawing context. */
 	private ctx: RenderingContext2D;
@@ -105,8 +105,6 @@ export class ViewPort {
 		this.map = TileMap.get();
 		const element = this.getElement() as HTMLCanvasElement;
 		this.ctx = element.getContext("2d")!;
-		this.width = element.width;
-		this.height = element.height;
 
 		this.initialStyle = {};
 		//~ const stylesheet = getComputedStyle(element);
