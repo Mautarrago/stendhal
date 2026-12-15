@@ -682,10 +682,10 @@ export class RPEntity extends ActiveEntity {
 	protected onXPChanged(change: number) {
 		if (change > 0) {
 			this.addFloater("+" + change, "#4169e1");
-			Chat.log("significant_positive", this.getTitle() + " earns " + change + " experience points.");
+			Chat.log("significant_positive", this.getTitle() + " ganhou " + change + " pontos de experiência.");
 		} else if (change < 0) {
 			this.addFloater(change.toString(), "#ff8f8f");
-			Chat.log("significant_negative", this.getTitle() + " loses " + Math.abs(change) + " experience points.");
+			Chat.log("significant_negative", this.getTitle() + " perdeu " + Math.abs(change) + " pontos de experiência.");
 		}
 	}
 
@@ -698,12 +698,13 @@ export class RPEntity extends ActiveEntity {
 			let msg = this.getTitle();
 			let msgtype = "significant_positive";
 			if (newlevel > oldlevel ) {
-				msg += " reaches ";
+				msg += " alcançou ";
 			} else if (newlevel < oldlevel) {
-				msg += " drops to ";
+				msg += " caiu para ";
 				msgtype = "significant_negative";
 			}
-			msg += stat + " " + newlevel;
+			const statLabels: Record<string, string> = { level: "nível", atk: "ataque", def: "defesa", ratk: "ataque à distância", attack: "ataque", defense: "defesa" };
+			msg += (statLabels[stat.toLowerCase()] ?? stat) + " " + newlevel;
 			Chat.logH(msgtype, msg);
 		}
 	}
