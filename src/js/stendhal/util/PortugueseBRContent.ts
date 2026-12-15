@@ -87,7 +87,7 @@ const descriptions: Record<string,string> = {
   "You see Hayunn Naratha. Beneath his grey hair and tatty armor you see glinting clever eyes and wiry muscles.": "Você vê Hayunn Naratha. Sob os cabelos grisalhos e a armadura desgastada, percebe olhos inteligentes e músculos firmes."
 };
 function get(d:Record<string,string>,s:string):string { return Object.prototype.hasOwnProperty.call(d,s) ? d[s] : s; }
-export function ptNPC(s:string):string {if(s.startsWith("!me ")) return s; const manual=ptPersonalGreeting(ptTradeDialogue(get(semosExtraDialogue,get(regionalDialogue,get(semosDialogue,get(dialogue,s)))))); return manual===s ? (Object.prototype.hasOwnProperty.call(moreDialogue,s) ? moreDialogue[s] : (Object.prototype.hasOwnProperty.call(reviewedRemainder,s) ? reviewedRemainder[s] : get(autoPortuguese,s))) : manual;}
+export function ptNPC(s:string):string {if(s.startsWith("!me ")) return s; const manual=ptQuestDialogue(ptPersonalGreeting(ptTradeDialogue(get(semosExtraDialogue,get(regionalDialogue,get(semosDialogue,get(dialogue,s))))))); return manual===s ? (Object.prototype.hasOwnProperty.call(moreDialogue,s) ? moreDialogue[s] : (Object.prototype.hasOwnProperty.call(reviewedRemainder,s) ? reviewedRemainder[s] : get(autoPortuguese,s))) : manual;}
 export function ptQuest(s:string):string {return Object.prototype.hasOwnProperty.call(quest,s) ? quest[s] : Object.prototype.hasOwnProperty.call(reviewedRemainder,s) ? reviewedRemainder[s] : get(autoPortuguese,s);}
 const itemDescriptions: Record<string,string> = {...descriptions,...itemDescriptionsA,...itemDescriptionsB,...itemDescriptionsC,...itemDescriptionsD};
 const descriptionKeys = Object.keys(itemDescriptions).sort((a,b)=>b.length-a.length);
@@ -191,5 +191,36 @@ function ptPersonalGreeting(s:string):string {
  if(m) return "Bem-vindo ao Banco dos Magos, "+m[1]+".";
  m=/^I am sorry, ([^#\r\n]{1,80}), but I cannot repair your item\.$/.exec(s);
  if(m) return "Desculpe, "+m[1]+". Não posso consertar seu item.";
+ return s;
+}
+
+
+// Localize complete known quest messages with runtime arguments only.
+// Never modify server commands, quest state, item IDs, or player input.
+function ptQuestDialogue(s:string):string {
+ let m=/^You are already on a quest to fetch ([^#\r\n]{1,160})\.$/.exec(s);
+ if(m) return "Você já tem uma missão para buscar "+tradeItemLabel(m[1])+".";
+ m=/^You are on a quest to find ([^#\r\n]{1,160})\. Would you like to look for a different item\?$/.exec(s);
+ if(m) return "Sua missão é buscar "+tradeItemLabel(m[1])+". Quer procurar outro item?";
+ m=/^You are on a quest to find ([^#\r\n]{1,160})\. You cannot request a new item yet\.$/.exec(s);
+ if(m) return "Sua missão é buscar "+tradeItemLabel(m[1])+". Ainda não pode pedir outro item.";
+ m=/^You didn't fetch ([^#\r\n]{1,160}) yet\. Go and get it and say #complete only once you're done\.$/.exec(s);
+ if(m) return "Busque "+tradeItemLabel(m[1])+" e diga #complete (concluir) quando tiver o item.";
+ m=/^You don't seem to have ([^#\r\n]{1,160}) with you\. Please get it and say #complete only then\.$/.exec(s);
+ if(m) return "Você não tem "+tradeItemLabel(m[1])+". Busque o item e diga #complete (concluir).";
+ m=/^You lost the ([^#\r\n]{1,160})\? Well, it will cost you (\d+) money\. Do you want another\?$/.exec(s);
+ if(m) return "Perdeu "+tradeItemLabel(m[1])+"? Outro custa "+m[2]+" moedas. Quer comprar?";
+ m=/^I am still waiting for you to bring me ([^#\r\n]{1,300})\. Do you have any of those with you\?$/.exec(s);
+ if(m) return "Ainda preciso de "+tradeItemLabel(m[1])+". Trouxe algum?";
+ m=/^I still need ([^#\r\n]{1,300})\. Did you bring any of those\?$/.exec(s);
+ if(m) return "Ainda preciso de "+tradeItemLabel(m[1])+". Trouxe algum?";
+ m=/^I need ([^#\r\n]{1,300})\. Did you bring something\?$/.exec(s);
+ if(m) return "Preciso de "+tradeItemLabel(m[1])+". Trouxe algo?";
+ m=/^Ados is in need of supplies\. Go fetch ([^#\r\n]{1,160}) and say #complete, once you've brought it\.$/.exec(s);
+ if(m) return "Ados precisa de suprimentos. Traga "+tradeItemLabel(m[1])+" e diga #complete (concluir).";
+ m=/^Great! Here is what I need: ([^#\r\n]{1,300})\.$/.exec(s);
+ if(m) return "Ótimo! Preciso de: "+tradeItemLabel(m[1])+".";
+ m=/^You still have to deliver a pizza to ([^#\r\n]{1,80}), and hurry!$/.exec(s);
+ if(m) return "Entregue a pizza a "+m[1]+"! Depressa!";
  return s;
 }
