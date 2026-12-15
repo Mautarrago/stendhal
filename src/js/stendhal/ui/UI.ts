@@ -138,6 +138,7 @@ class UI {
 			button.setAttribute("aria-pressed", "false");
 			button.addEventListener("click", () => {
 				const open = root.classList.toggle(state);
+				if (state === "velkron-chat-open") { root.classList.remove("velkron-compose-open"); }
 				if (open && other) {
 					root.classList.remove(other);
 				}
@@ -163,7 +164,6 @@ class UI {
 		speech.addEventListener("click", () => {
 			const hidden = root.classList.toggle("velkron-chat-only");
 			speech.setAttribute("aria-pressed", String(!hidden));
-			if (hidden) { root.classList.add("velkron-chat-open"); }
 			syncButtons();
 			schedule();
 		});
@@ -204,8 +204,11 @@ class UI {
 				const height = Math.round(visual ? visual.height : window.innerHeight);
 				root.style.setProperty("--velkron-width", width + "px");
 				root.style.setProperty("--velkron-height", height + "px");
-				root.classList.toggle("velkron-keyboard", document.activeElement === document.getElementById("chatinput")
-					&& height < window.innerHeight - 100);
+				root.style.setProperty("--velkron-top", Math.round(visual?.offsetTop || 0) + "px");
+				root.style.setProperty("--velkron-left", Math.round(visual?.offsetLeft || 0) + "px");
+				const typing = document.activeElement === document.getElementById("chatinput");
+				root.classList.toggle("velkron-keyboard", typing);
+				if (!typing) { root.classList.remove("velkron-compose-open"); }
 				const rect = canvas.getBoundingClientRect();
 				const w = Math.round(rect.width * 1.28);
 				const h = Math.round(rect.height * 1.28);
@@ -226,6 +229,9 @@ class UI {
 				root.classList.remove("velkron-status-open", "velkron-bag-open", "velkron-chat-open", "velkron-keyboard");
 				root.style.removeProperty("--velkron-width");
 				root.style.removeProperty("--velkron-height");
+				root.style.removeProperty("--velkron-top");
+				root.style.removeProperty("--velkron-left");
+				root.classList.remove("velkron-compose-open");
 				canvas.width = 640;
 				canvas.height = 480;
 				syncButtons();
@@ -247,7 +253,12 @@ class UI {
 		media.addEventListener("change", schedule);
 		window.visualViewport?.addEventListener("resize", schedule);
 		window.visualViewport?.addEventListener("scroll", schedule);
-		document.addEventListener("focusin", schedule);
+		document.addEventListener("focusin", (event) => {
+			if (media.matches && event.target === document.getElementById("chatinput")) {
+				root.classList.add("velkron-keyboard");
+			}
+			schedule();
+		});
 		document.addEventListener("focusout", schedule);
 		if (typeof ResizeObserver !== "undefined") {
 			new ResizeObserver(schedule).observe(canvas);
