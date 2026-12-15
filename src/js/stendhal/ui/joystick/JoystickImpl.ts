@@ -41,6 +41,10 @@ export abstract class JoystickImpl {
 	 *   Joystick center.
 	 */
 	protected static getCenterX(): number {
+		if (document.documentElement.classList.contains("velkron-mobile")) {
+			const rect = document.getElementById("viewport")!.getBoundingClientRect();
+			return Math.round(rect.left + Math.min(88, rect.width / 2));
+		}
 		return stendhal.config.getInt("joystick.center.x", 224);
 	}
 
@@ -51,6 +55,10 @@ export abstract class JoystickImpl {
 	 *   Joystick center.
 	 */
 	protected static getCenterY(): number {
+		if (document.documentElement.classList.contains("velkron-mobile")) {
+			const rect = document.getElementById("viewport")!.getBoundingClientRect();
+			return Math.round(rect.bottom - Math.min(88, rect.height / 2));
+		}
 		return stendhal.config.getInt("joystick.center.y", 384);
 	}
 
