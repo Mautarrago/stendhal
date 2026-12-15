@@ -161,6 +161,12 @@ export class Joystick extends JoystickImpl {
 	 * Updates joystick positioning based on configured center X & Y coordinates.
 	 */
 	public override update() {
+		const mobile = document.documentElement.classList.contains("velkron-mobile");
+		this.outer.style.width = mobile ? "96px" : "";
+		this.outer.style.height = mobile ? "96px" : "";
+		this.inner.style.width = mobile ? "40px" : "";
+		this.inner.style.height = mobile ? "40px" : "";
+		this.radius = Math.floor(this.outer.width / 2);
 		const centerX = Joystick.getCenterX();
 		const centerY = Joystick.getCenterY();
 		this.outer.style.left = (centerX - this.radius) + "px";
