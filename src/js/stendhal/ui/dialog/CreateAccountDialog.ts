@@ -22,7 +22,7 @@ export class CreateAccountDialog extends DialogContentComponent {
 
 	constructor() {
 		super("createaccountdialog-template");
-		this.child("input[type=submit]")!.addEventListener("click", (event: Event) => {
+		this.child("form")!.addEventListener("submit", (event: Event) => {
 			event.preventDefault();
 			let username = (this.child("#username") as HTMLInputElement).value;
 			let password = (this.child("#password") as HTMLInputElement).value;
@@ -41,6 +41,10 @@ export class CreateAccountDialog extends DialogContentComponent {
 
 		this.child("a")!.addEventListener("click", (event: Event) => {
 			event.preventDefault();
+			if (window.location.pathname.endsWith("/criar-conta.html")) {
+				window.location.assign("/stendhal.html");
+				return;
+			}
 			this.close();
 			ui.createSingletonFloatingWindow(
 				"Entrar",
