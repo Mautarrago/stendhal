@@ -12,6 +12,8 @@
 import { marauroa } from "marauroa"
 import { stendhal } from "../stendhal";
 
+import { Paths } from "../data/Paths";
+import { HeldObjectManager } from "./HeldObject";
 import { UIComponentEnum } from "./UIComponentEnum";
 import { SoftwareJoystickController } from "./SoftwareJoystickController";
 import { ApplicationMenuDialog } from "./dialog/ApplicationMenuDialog";
@@ -136,6 +138,23 @@ class UI {
 		let owner = "";
 		let editing = false;
 		let lastUse = 0;
+		const storageKey = () => "velkron.shortcuts.v1." + owner;
+		const save = () => {
+			if (!owner) { return; }
+			try { localStorage.setItem(storageKey(), JSON.stringify(selected)); } catch (_) { /* optional local preferences */ }
+		};
+		const load = () => {
+			selected.fill(undefined);
+			if (!owner) { return; }
+			try {
+				const data = JSON.parse(localStorage.getItem(storageKey()) || "[]");
+				if (Array.isArray(data)) {
+					for (let i = 0; i < 4; i++) {
+						if (typeof data[i] === "string" && allowed.has(data[i])) { selected[i] = data[i]; }
+					}
+				}
+			} catch (_) { /* invalid or unavailable storage */ }
+		};
 		const slots: HTMLButtonElement[] = [];
 		const key = (item: any) => [item["class"], item["subclass"], item["name"]].join("|");
 		const current = (): any[] => {
@@ -156,7 +175,8 @@ class UI {
 			const name = player ? String(player["name"] || "") : "";
 			if (name !== owner) {
 				owner = name;
-				selected.fill(undefined);
+				load();
+				lastUse = 0;
 				picker.hidden = true;
 				editing = false;
 				edit.textContent = "Editar";
@@ -170,7 +190,7 @@ class UI {
 				button.title = item ? label(item) : selected[index] ? "Sem estoque" : "Adicionar consumível";
 				button.setAttribute("aria-label", "Atalho " + (index + 1) + ": " + button.title);
 				button.classList.toggle("filled", !!item);
-				button.style.backgroundImage = item ? 'url("/data/sprites/items/' + item["class"] + '/' + item["subclass"] + '.png")' : "none";
+				button.style.backgroundImage = item ? 'url("' + Paths.sprites + '/items/' + item["class"] + '/' + item["subclass"] + '.png")' : "none";
 			});
 		};
 		const choose = (index: number) => {
@@ -187,7 +207,7 @@ class UI {
 			};
 			const close = () => { picker.hidden = true; };
 			addButton("Fechar", close);
-			addButton("Remover atalho", () => { selected[index] = undefined; close(); refresh(); });
+			addButton("Remover atalho", () => { selected[index] = undefined; save(); close(); refresh(); });
 			const list = current();
 			const seen = new Set<string>();
 			for (const item of list) {
@@ -195,7 +215,7 @@ class UI {
 				if (seen.has(id)) { continue; }
 				seen.add(id);
 				addButton(label(item), () => {
-					if (current().some(entry => key(entry) === id)) { selected[index] = id; }
+					if (current().some(entry => key(entry) === id)) { selected[index] = id; save(); }
 					close();
 					refresh();
 				});
@@ -222,6 +242,8 @@ class UI {
 			button.type = "button";
 			button.className = "velkron-shortcut";
 			button.onclick = () => {
+				refresh();
+				if (!owner || !marauroa.me || HeldObjectManager.get().heldObject) { return; }
 				if (editing || !selected[i]) { choose(i); return; }
 				if (!picker.hidden || root.classList.contains("velkron-keyboard")
 						|| SoftwareJoystickController.get().isEngaged()
