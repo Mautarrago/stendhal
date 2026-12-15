@@ -175,5 +175,21 @@ function ptPersonalGreeting(s:string):string {
  if(m) return "Olá novamente, "+m[1]+". Como posso ajudar (#'help') desta vez? Não que eu já não saiba...";
  m=/^I awaited you, (.+?)\. How do I know your name\? Easy, I'm Io Flotto, the telepath\. Do you want me to show you the six basic elements of telepathy\?$/.exec(s);
  if(m) return "Eu estava esperando por você, "+m[1]+". Como sei seu nome? Fácil, sou Io Flotto, a telepata. Quer que eu mostre os seis elementos básicos da telepatia?";
+
+ // Match full NPC response formats only. Captures preserve the player's name.
+ m=/^Hello, ([^#\r\n]{1,80})\.$/.exec(s);
+ if(m) return "Olá, "+m[1]+".";
+ m=/^Hi again, ([^#\r\n]{1,80})\.$/.exec(s);
+ if(m) return "Olá novamente, "+m[1]+".";
+ m=/^Hi again, ([^#\r\n]{1,80})\. I hope you are here to continue the lesson in #manners\.$/.exec(s);
+ if(m) return "Olá, "+m[1]+"! Vamos continuar a lição de #manners (boas maneiras)?";
+ m=/^Welcome to the Wizard's Bank, ([^#\r\n]{1,80})\. Do you wish to pay to access your chest again\?$/.exec(s);
+ if(m) return "Olá, "+m[1]+"! Quer pagar para acessar seu baú novamente?";
+ m=/^Welcome to the Wizard's Bank, ([^#\r\n]{1,80})\. You may #leave sooner, if required\.$/.exec(s);
+ if(m) return "Olá, "+m[1]+"! Se precisar sair antes, diga #leave (sair).";
+ m=/^Welcome to the Wizard's Bank, ([^#\r\n]{1,80})\.$/.exec(s);
+ if(m) return "Bem-vindo ao Banco dos Magos, "+m[1]+".";
+ m=/^I am sorry, ([^#\r\n]{1,80}), but I cannot repair your item\.$/.exec(s);
+ if(m) return "Desculpe, "+m[1]+". Não posso consertar seu item.";
  return s;
 }
