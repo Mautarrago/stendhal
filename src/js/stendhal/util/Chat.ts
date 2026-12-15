@@ -65,7 +65,9 @@ export class Chat {
 		}
 
 		// shows a notification bubble
-		if (marauroa.me && headed) {
+		// On mobile, long system notices stay in the full chat history instead of covering the map.
+		const mobile = document.documentElement.classList.contains("velkron-mobile");
+		if (marauroa.me && headed && (!mobile || (typeof(message) === "string" && message.length <= 90))) {
 			let messages = [];
 			if (typeof(message) === "string") {
 				messages.push(message);
