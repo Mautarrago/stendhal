@@ -134,7 +134,7 @@ const commerceDialogue: Record<string,string> = {
 };
 function tradeItemLabel(item:string):string {
  const name=ptItem(item);
- return name===item ? item : name+" ("+item+")";
+ return name===item ? item : item+" ("+name+")";
 }
 function ptTradeDialogue(s:string):string {
  const exact=get(commerceDialogue,s);
