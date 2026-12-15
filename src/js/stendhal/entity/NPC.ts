@@ -33,6 +33,13 @@ export class NPC extends RPEntity {
 		super.say(ptNPC(text), rangeSquared);
 	}
 
+	override addSpeechBubble(text: string) {
+		if (!document.documentElement.classList.contains("velkron-mobile")
+				|| !document.documentElement.classList.contains("velkron-chat-only")) {
+			super.addSpeechBubble(text);
+		}
+	}
+
 	override set(key: string, value: any) {
 		super.set(key, value);
 
