@@ -23,7 +23,7 @@
 
 <body id="body" class="background">
 	<header id="velkron-account-header">
-		<div class="velkron-portal-banner"><a href="/index.html" class="velkron-portal-logo"><strong>Velkron</strong><small>ONLINE</small></a><a href="/stendhal.html" class="velkron-portal-play">Jogar agora</a></div>
+		<div class="velkron-portal-banner"><a href="/index.html" class="velkron-portal-logo"><span class="velkron-portal-crest" aria-hidden="true">V</span><span class="velkron-portal-wordmark"><strong>Velkron</strong><small>ONLINE · MMORPG</small></span></a><a href="/stendhal.html" class="velkron-portal-play">Jogar agora</a></div>
 		<nav class="velkron-portal-nav" aria-label="Menu"><a href="/index.html">Início</a><a href="/index.html#mundo">O mundo</a><a href="/index.html#guia">Guia do jogador</a><a href="/index.html#novidades">Novidades</a><a class="velkron-portal-guest" href="/stendhal.html">Entrar</a><a class="velkron-portal-guest" href="/criar-conta.html">Criar conta</a><details class="velkron-portal-user"><summary id="velkron-account-name">Minha conta</summary><div><a href="#characters">Meus personagens</a><a href="/index.html">Sair da conta</a></div></details></nav>
 	</header>
 	<div id="client">
@@ -122,6 +122,7 @@
 
 	<div id="popupcontainer"></div>
 	</div>
+	<footer id="velkron-account-footer">Velkron Online · Projeto independente baseado no <a href="https://stendhalgame.org/">Stendhal / Arianne</a>.</footer>
 
 	<div id="loginpopup" class="popupdiv">
 		Teleporte entre mundos iniciado. Aguarde.
@@ -163,6 +164,7 @@
 	<template id="logindialog-template">
 		<div>
 			<form class="credential-dialog">
+			<p>Entre na sua conta para acessar seus personagens.</p>
 			<label for="username">Usuário*:</label> <input id="username" autocomplete="username" required><br>
 			<label for="password">Senha*:</label> <input id="password" type="password" autocomplete="current-password" required><br>
 			<button id="loginbutton">Entrar</button> <a id="createlink" href="#create">Criar nova conta...</a>

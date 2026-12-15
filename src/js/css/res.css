@@ -337,70 +337,173 @@ html.velkron-mobile:has(#velkron-npc-options.active) #velkron-item-shortcuts {
 	html.velkron-mobile #velkron-item-shortcuts { right: 8px; }
 }
 
-/* Portal account page only */
-#velkron-account-header{display:none}
-html.velkron-register-page{color-scheme:dark;background:#111b19;min-height:100%;overflow:auto!important}
-html.velkron-register-page body{margin:0!important;position:static!important;min-height:100dvh!important;height:auto!important;width:100%!important;overflow:auto!important;background:radial-gradient(ellipse at top,#283b2c,transparent 65%),#111b19!important;color:#f4e9d3!important;font:16px/1.5 system-ui,sans-serif!important}
-html.velkron-register-page #velkron-account-header{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:18px max(20px,calc((100% - 1020px)/2));background:#101a17;border-bottom:1px solid #3d4938}
-#velkron-account-header a{color:#e2bd76;text-decoration:none}
-#velkron-account-header strong{font:700 24px Georgia,serif;letter-spacing:1px}
-html.velkron-register-page #client,html.velkron-register-page #joystick-container{display:none!important}
-html.velkron-register-page #popupcontainer{position:relative!important;inset:auto!important;display:block!important;padding:32px 16px 48px;box-sizing:border-box;width:100%;height:auto!important;pointer-events:auto!important}
-html.velkron-register-page #popupcontainer .windowdiv{position:relative!important;left:auto!important;top:auto!important;transform:none!important;max-width:480px!important;width:100%!important;margin:0 auto!important;max-height:none!important;overflow:visible!important;box-sizing:border-box;background:#1b2a25!important;color:#f4e9d3;border:1px solid #687057;border-radius:12px;box-shadow:0 15px 40px #0005}
-html.velkron-register-page .windowtitlebar{background:#1b2a25!important;border:0!important;padding:24px 26px 5px;font:700 30px Georgia,serif;color:#e2bd76;cursor:default}
-html.velkron-register-page .windowtitleclose{display:none!important}
-html.velkron-register-page #popupcontainer .windowcontent{padding:12px 26px 28px!important}
-html.velkron-register-page .credential-dialog{display:flex;flex-direction:column;gap:8px;max-width:none!important}
-html.velkron-register-page .credential-dialog br{display:none}
-html.velkron-register-page .credential-dialog label{display:block;font-size:14px;margin-top:6px}
-html.velkron-register-page .credential-dialog input:not([type=submit]){box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:45px;padding:10px;border:1px solid #64705b;border-radius:5px;background:#111b19;color:#f4e9d3;font:16px system-ui}
-html.velkron-register-page .credential-dialog input[type=submit]{min-height:48px;margin-top:18px;background:#e2bd76;color:#251e15;border:1px solid #e2bd76;border-radius:5px;font-weight:700;cursor:pointer}
-html.velkron-register-page .credential-dialog a{color:#e2bd76;text-align:center;margin-top:8px;font-size:14px}
-html.velkron-register-page .credential-dialog input:focus-visible{outline:2px solid #e2bd76;outline-offset:2px}
-
-/* Velkron website account area: compact, light layout inspired by the upstream portal. */
-html.velkron-register-page{color-scheme:light;background:#fff!important;touch-action:pan-y!important}
-html.velkron-register-page body{background:#fff!important;color:#222!important;font:16px/1.45 Arial,sans-serif!important}
-html.velkron-register-page #velkron-account-header{display:block;max-width:970px;margin:12px auto 0;padding:0;background:#f3f3f3;border:0;box-shadow:0 2px 4px #0002}
-#velkron-account-header .velkron-portal-banner{min-height:122px;padding:22px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#184529,#2f6842 65%,#173b24);border:1px solid #234b30}
-#velkron-account-header .velkron-portal-logo{display:grid;color:#fff;text-shadow:2px 2px #122b1b;text-decoration:none}
-#velkron-account-header .velkron-portal-logo strong{font:bold clamp(34px,6vw,54px)/1 Georgia,serif;letter-spacing:1px}
-#velkron-account-header .velkron-portal-logo small{letter-spacing:7px;font-size:12px}
-#velkron-account-header .velkron-portal-play{background:#80532c;color:white;border:1px solid #b08960;padding:10px 18px;font-size:18px;text-decoration:none}
-#velkron-account-header .velkron-portal-nav{display:flex;flex-wrap:wrap;align-items:stretch;min-height:36px}
-#velkron-account-header .velkron-portal-nav a,#velkron-account-header summary{color:#333;padding:8px 16px;border-right:1px solid #ddd;font:14px/1.3 Arial,sans-serif;text-decoration:none;cursor:pointer}
-#velkron-account-header .velkron-portal-nav a:hover,#velkron-account-header summary:hover{background:#e3e8e3}
-#velkron-account-header .velkron-portal-user{display:none;position:relative}
-html.velkron-character-page #velkron-account-header .velkron-portal-user{display:block}
-html.velkron-character-page #velkron-account-header .velkron-portal-guest{display:none}
-#velkron-account-header .velkron-portal-user div{position:absolute;right:0;top:100%;width:175px;background:#f3f3f3;z-index:10000;box-shadow:0 2px 6px #0003}
-#velkron-account-header .velkron-portal-user a{display:block}
-html.velkron-register-page #popupcontainer{max-width:970px;margin:0 auto;padding:32px 18px 50px;background:transparent!important}
-html.velkron-register-page #popupcontainer .windowdiv{max-width:610px!important;width:100%!important;background:#fff!important;color:#222!important;border:0!important;border-radius:0;box-shadow:none!important}
-html.velkron-register-page .windowtitlebar{background:#144622!important;color:#fff!important;padding:4px 8px!important;font:bold 18px Arial,sans-serif!important;border:0!important;border-radius:0!important}
-html.velkron-register-page #popupcontainer .windowcontent{padding:12px 4px 25px!important;background:#fff!important;color:#222!important}
-html.velkron-register-page .credential-dialog{display:grid;grid-template-columns:minmax(110px,155px) minmax(0,290px);align-items:center;gap:10px 16px;justify-content:start;color:#222!important}
-html.velkron-register-page .credential-dialog label{font-weight:600;margin:0}
-html.velkron-register-page .credential-dialog input:not([type=submit]),#velkron-create-character input{width:100%;box-sizing:border-box;min-height:36px;border:1px solid #aaa;background:#fff;color:#222;padding:7px 9px;border-radius:3px;font:16px Arial,sans-serif}
-html.velkron-register-page .credential-dialog input[type=submit],html.velkron-register-page .credential-dialog button,#velkron-create-character button{grid-column:2;min-height:36px;margin:0;padding:7px 16px;background:#144622;color:#fff;border:1px solid #144622;border-radius:3px;font:bold 15px Arial,sans-serif;cursor:pointer}
-html.velkron-register-page .credential-dialog a,html.velkron-register-page .credential-dialog p{grid-column:1/-1;text-align:left;margin:4px 0}
-html.velkron-register-page .credential-dialog a,.velkron-character-panel a{color:#54287b!important;text-decoration:underline!important}
-html.velkron-register-page .credential-dialog input:focus-visible,#velkron-create-character input:focus-visible{outline:2px solid #29713c;outline-offset:2px}
-html.velkron-character-page #popupcontainer .windowdiv{max-width:772px!important;margin-left:auto!important;margin-right:0!important}
-.velkron-character-panel{font:16px/1.4 Arial,sans-serif;color:#222}
-.velkron-character-panel p{margin:0 0 8px}
-#velkron-character-count{color:#555;font-size:13px}
-.velkron-character-list{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 14px}
-.velkron-character-card{display:flex;flex-direction:column;align-items:center;min-width:116px;min-height:142px;padding:8px 12px;border:1px solid #333;border-radius:9px;background:#fff;color:#111;font:14px Arial,sans-serif;cursor:pointer;gap:3px}
-.velkron-character-card:hover,.velkron-character-card:focus-visible{background:#f2f7f2;outline:2px solid #28633a}
-.velkron-character-portrait{width:56px;height:58px;display:grid;place-items:center;font-size:32px;color:#42674a}
-.velkron-character-portrait canvas{width:56px;height:56px;image-rendering:pixelated}
-.velkron-play-label{color:#54287b;font-weight:bold;margin-top:3px}
-#velkron-create-character{max-width:400px;padding:14px 0;margin-top:10px;border-top:1px solid #ddd}
-#velkron-create-character[hidden],#velkron-new-character[hidden]{display:none!important}
-#velkron-create-character h3{font-size:17px;margin:0 0 10px}
-#velkron-create-character label{display:block;font-weight:bold;margin-bottom:5px}
-#velkron-create-character p{font-size:13px;color:#555;margin:5px 0 10px}
-#velkron-create-character button:disabled,html.velkron-register-page .credential-dialog input[type=submit]:disabled{opacity:.55;cursor:wait}
-.velkron-portal-logout{margin-top:12px;border:0;background:none;color:#54287b;text-decoration:underline;padding:0;cursor:pointer}
-@media(max-width:560px){html.velkron-register-page #velkron-account-header{margin:0}#velkron-account-header .velkron-portal-banner{min-height:96px;padding:12px 15px}#velkron-account-header .velkron-portal-nav a,#velkron-account-header summary{font-size:13px;padding:8px 10px}html.velkron-register-page #popupcontainer{padding:20px 12px}html.velkron-register-page .credential-dialog{display:flex;flex-direction:column;align-items:stretch;gap:6px}html.velkron-register-page .credential-dialog label{margin-top:5px}}
+/* Isolated public account portal. Game theme must never paint this surface. */
+#velkron-account-header, #velkron-account-footer { display:none; }
+html.velkron-register-page {
+  color-scheme:light; --background-url:none!important; --text-color:#24332b!important;
+  min-height:100%; height:auto!important; overflow:auto!important; touch-action:pan-y!important;
+  background:#f5f7f5!important;
+}
+html.velkron-register-page body {
+  display:block!important; position:static!important; inset:auto!important;
+  width:100%!important; height:auto!important; min-height:100dvh!important;
+  margin:0!important; overflow:visible!important; overscroll-behavior:auto!important;
+  background:#f5f7f5!important; color:#24332b!important;
+  font:15px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+}
+html.velkron-register-page :is(#velkron-account-header,#popupcontainer,#velkron-account-footer),
+html.velkron-register-page :is(#velkron-account-header,#popupcontainer,#velkron-account-footer) * {
+  box-sizing:border-box;
+  background-image:none!important;
+  text-shadow:none!important;
+}
+html.velkron-register-page #velkron-account-header {
+  display:block!important; width:min(960px,calc(100% - 40px)); margin:24px auto 0;
+  background:#fff!important; border:1px solid #dce4dd; border-radius:10px;
+  box-shadow:0 3px 12px #1c39200b; overflow:visible;
+}
+#velkron-account-header .velkron-portal-banner {
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  min-height:122px; padding:24px 32px;
+  background:#17492f!important; border-radius:9px 9px 0 0;
+}
+#velkron-account-header .velkron-portal-logo {
+  display:flex; align-items:center; gap:14px; background:transparent!important;
+  color:#fff!important; text-decoration:none!important;
+}
+.velkron-portal-crest {
+  display:grid; place-items:center; width:48px; height:56px; flex:none;
+  border:1px solid #d7be87; border-radius:4px 4px 14px 14px;
+  background:#244f37!important; color:#e4ce9f; font:700 33px Georgia,serif;
+}
+.velkron-portal-wordmark { display:grid; gap:4px; }
+#velkron-account-header .velkron-portal-logo strong {
+  font:700 clamp(30px,4.5vw,44px)/1 Georgia,serif; letter-spacing:-.5px;
+}
+#velkron-account-header .velkron-portal-logo small {
+  color:#d2e3d4; font:600 10px/1.3 system-ui,sans-serif; letter-spacing:3px;
+}
+#velkron-account-header .velkron-portal-play {
+  background:#e8d3a7!important; color:#283628!important; border:0; border-radius:5px;
+  padding:10px 19px; font-weight:700; white-space:nowrap; text-decoration:none!important;
+}
+#velkron-account-header .velkron-portal-nav {
+  display:flex; flex-wrap:wrap; align-items:center; gap:2px; padding:5px 14px;
+  min-height:48px; background:#fff!important; border-radius:0 0 9px 9px;
+}
+#velkron-account-header .velkron-portal-nav a,
+#velkron-account-header summary {
+  display:block; background:transparent!important; color:#34443a!important;
+  padding:9px 13px; border:0; border-radius:4px;
+  font:600 14px/1.4 system-ui,sans-serif; text-decoration:none!important; cursor:pointer;
+}
+#velkron-account-header .velkron-portal-nav a:hover,
+#velkron-account-header summary:hover { background:#edf3ee!important; color:#17492f!important; }
+#velkron-account-header .velkron-portal-guest { margin-left:auto; }
+#velkron-account-header .velkron-portal-guest + .velkron-portal-guest { margin-left:0; }
+#velkron-account-header .velkron-portal-user { display:none; position:relative; margin-left:auto; }
+html.velkron-character-page #velkron-account-header .velkron-portal-user { display:block; }
+html.velkron-character-page #velkron-account-header .velkron-portal-guest { display:none; }
+#velkron-account-header .velkron-portal-user div {
+  position:absolute; right:0; top:100%; min-width:190px; background:white!important;
+  padding:5px; border:1px solid #dce4dd; border-radius:6px; z-index:10000; box-shadow:0 5px 16px #0002;
+}
+html.velkron-register-page :is(#client,#joystick-container,#velkron-mobile-bar,#loginpopup,#held-object,#click-indicator) { display:none!important; }
+html.velkron-register-page #popupcontainer {
+  position:relative!important; inset:auto!important; z-index:auto!important;
+  display:block!important; width:min(960px,calc(100% - 40px)); height:auto!important;
+  max-height:none!important; margin:34px auto 0; padding:0 0 24px; overflow:visible!important;
+  pointer-events:auto!important; background:transparent!important;
+}
+html.velkron-register-page #popupcontainer .windowdiv {
+  display:block!important; position:relative!important; inset:auto!important; transform:none!important;
+  width:100%!important; max-width:470px!important; height:auto!important; max-height:none!important;
+  margin:0 auto!important; overflow:visible!important; color:#24332b!important;
+  background:#fff!important; border:1px solid #dce4dd!important; border-radius:10px!important;
+  box-shadow:0 5px 22px #1b38200a!important;
+}
+html.velkron-register-page #popupcontainer .windowtitlebar {
+  position:static!important; background:#fff!important; color:#17492f!important;
+  padding:24px 28px 0!important; border:0!important; border-radius:10px 10px 0 0!important;
+  font:700 24px/1.3 system-ui,sans-serif!important; cursor:default; touch-action:pan-y;
+}
+html.velkron-register-page #popupcontainer .windowtitle { margin:0!important; color:#17492f!important; }
+html.velkron-register-page #popupcontainer .windowtitleclose { display:none!important; }
+html.velkron-register-page #popupcontainer .windowcontent,
+html.velkron-register-page #popupcontainer .windowcontent > div {
+  background:#fff!important; color:#24332b!important; border:0!important;
+}
+html.velkron-register-page #popupcontainer .windowcontent { padding:12px 28px 28px!important; border-radius:0 0 10px 10px; }
+html.velkron-register-page .credential-dialog {
+  display:flex!important; flex-direction:column; align-items:stretch; gap:8px;
+  width:100%; max-width:none!important; padding:0!important; margin:0!important;
+  color:#24332b!important; background:#fff!important; border:0!important;
+}
+html.velkron-register-page .credential-dialog br { display:none!important; }
+html.velkron-register-page .credential-dialog label,
+#velkron-create-character label {
+  display:block; margin:7px 0 0; color:#283b30!important; font-weight:600; font-size:14px;
+}
+html.velkron-register-page .credential-dialog input:not([type=submit]),
+html.velkron-register-page #velkron-create-character input {
+  width:100%!important; min-width:0; max-width:none!important; min-height:44px; margin:0!important;
+  border:1px solid #c2cec4!important; border-radius:5px; background:#fff!important;
+  color:#24332b!important; padding:10px 12px; font:16px system-ui,sans-serif;
+}
+html.velkron-register-page .credential-dialog input[type=submit],
+html.velkron-register-page .credential-dialog button,
+html.velkron-register-page #velkron-create-character button {
+  min-height:44px; margin:14px 0 0!important; padding:10px 16px!important;
+  background:#17492f!important; color:#fff!important; border:1px solid #17492f!important;
+  border-radius:5px; font:700 15px system-ui,sans-serif!important; cursor:pointer;
+}
+html.velkron-register-page .credential-dialog :is(button,input[type=submit]):hover,
+html.velkron-register-page #velkron-create-character button:hover { background:#24633f!important; }
+html.velkron-register-page :is(a,button,input,summary):focus-visible { outline:2px solid #418654!important; outline-offset:3px; }
+html.velkron-register-page .credential-dialog p { font-size:14px; color:#54655a; margin:0 0 6px; }
+html.velkron-register-page .credential-dialog a,
+html.velkron-register-page .velkron-character-panel a {
+  color:#205c3a!important; background:transparent!important; text-decoration:underline!important;
+  font-weight:600;
+}
+html.velkron-register-page .credential-dialog a { text-align:center; margin-top:8px; font-size:14px; }
+#velkron-registration-status:empty,#velkron-character-status:empty { display:none!important; }
+html.velkron-character-page #popupcontainer .windowdiv { max-width:960px!important; }
+.velkron-character-panel { color:#24332b; font:15px/1.55 system-ui,sans-serif; }
+.velkron-character-panel p { margin:0 0 10px; }
+#velkron-character-count { color:#647369; font-size:13px; font-weight:600; }
+.velkron-character-list { display:flex; flex-wrap:wrap; gap:14px; margin:16px 0; }
+html.velkron-register-page .velkron-character-card {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-width:145px; min-height:170px; padding:14px 18px!important; gap:5px;
+  border:1px solid #cbd9ce!important; border-radius:8px; background:#fff!important;
+  color:#25392d!important; font:14px system-ui,sans-serif!important; cursor:pointer;
+}
+html.velkron-register-page .velkron-character-card:hover { background:#edf4ee!important; border-color:#4a845d!important; }
+.velkron-character-portrait { display:grid; place-items:center; width:60px; height:60px; font-size:30px; color:#466d50; }
+.velkron-character-portrait canvas { width:56px; height:56px; image-rendering:pixelated; }
+.velkron-play-label { color:#17492f; font-weight:700; margin-top:3px; }
+#velkron-create-character { max-width:420px; padding:20px 0 8px; border-top:1px solid #e2e9e3; }
+#velkron-create-character[hidden],#velkron-new-character[hidden] { display:none!important; }
+#velkron-create-character h3 { color:#17492f; font-size:18px; margin:0 0 12px; }
+#velkron-create-character p { margin:6px 0; color:#647369; font-size:13px; }
+#velkron-create-character button:disabled,html.velkron-register-page .credential-dialog input[type=submit]:disabled { opacity:.55; cursor:wait; }
+html.velkron-register-page .velkron-portal-logout { margin:14px 0 0; padding:0!important; border:0!important; background:transparent!important; color:#205c3a!important; text-decoration:underline; cursor:pointer; font:600 14px system-ui,sans-serif; }
+html.velkron-register-page #velkron-account-footer { display:block; width:min(960px,calc(100% - 40px)); margin:8px auto 24px; padding:18px 0; border-top:1px solid #dce4dd; color:#66766b; font:12px/1.5 system-ui,sans-serif; text-align:center; }
+html.velkron-register-page #velkron-account-footer a { color:#205c3a!important; background:transparent!important; }
+@media(max-width:560px) {
+  html.velkron-register-page #velkron-account-header { width:calc(100% - 24px); margin-top:12px; }
+  #velkron-account-header .velkron-portal-banner { min-height:100px; padding:16px; gap:10px; }
+  .velkron-portal-crest { width:36px; height:44px; font-size:26px; }
+  #velkron-account-header .velkron-portal-logo { gap:8px; }
+  #velkron-account-header .velkron-portal-logo strong { font-size:28px; }
+  #velkron-account-header .velkron-portal-logo small { letter-spacing:1.5px; font-size:8px; }
+  #velkron-account-header .velkron-portal-play { font-size:12px; padding:9px 10px; }
+  #velkron-account-header .velkron-portal-nav { padding:5px; }
+  #velkron-account-header .velkron-portal-nav a,#velkron-account-header summary { font-size:12px; padding:7px 8px; }
+  #velkron-account-header .velkron-portal-guest { margin-left:0; }
+  html.velkron-register-page #popupcontainer { width:calc(100% - 24px); margin-top:20px; }
+  html.velkron-register-page #popupcontainer .windowtitlebar { padding:20px 18px 0!important; }
+  html.velkron-register-page #popupcontainer .windowcontent { padding:12px 18px 22px!important; }
+  html.velkron-register-page .velkron-character-card { min-width:0; flex:1 1 115px; max-width:180px; }
+}
