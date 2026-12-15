@@ -107,6 +107,9 @@ export class ChatInputComponent extends Component {
 	 *   Text to be set.
 	 */
 	public setText(text: string) {
+		if (document.documentElement.classList.contains("velkron-mobile")) {
+			document.documentElement.classList.add("velkron-chat-open");
+		}
 		const chatPanel = ui.get(UIComponentEnum.BottomPanel)!;
 		if (!chatPanel.isVisible()) {
 			chatPanel.setVisible(true);
