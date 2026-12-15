@@ -266,7 +266,12 @@ export class Client {
 			let body = document.getElementById("body")!;
 			body.style.cursor = "auto";
 			document.getElementById("loginpopup")!.style.display = "none";
-			const register = new URLSearchParams(window.location.search).get("cadastro") === "1";
+			const dedicatedRegister = window.location.pathname.endsWith("/criar-conta.html");
+			const register = dedicatedRegister || new URLSearchParams(window.location.search).get("cadastro") === "1";
+			if (dedicatedRegister) {
+				document.documentElement.classList.add("velkron-register-page");
+				document.title = "Criar conta | Velkron Online";
+			}
 			if (register) {
 				const url = new URL(window.location.href);
 				url.searchParams.delete("cadastro");
@@ -281,6 +286,10 @@ export class Client {
 		marauroa.clientFramework.onCreateAccountAck = function(username: string) {
 			// TODO: We should login automatically
 			alert("Conta criada com sucesso. Faça login.");
+			if (window.location.pathname.endsWith("/criar-conta.html")) {
+				window.location.replace("/stendhal.html");
+				return;
+			}
 			window.location.reload();
 		}.bind(this);
 
