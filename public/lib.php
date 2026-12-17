@@ -60,7 +60,7 @@ function tvReport(array &$d,array $v,array $p): void {
  $d['devices'][$v['id']]['report']=['kind'=>$kind,'entry'=>preg_match('/^[a-f0-9]{32}$/D',$eid)?$eid:'','at'=>time(),'since'=>$since,'position'=>max(0,min(86400,is_numeric($r['position']??null)?(float)$r['position']:0))];
 }
 function previewDevice(array $d,string $id): array {
- $u=user($d);$v=$d['devices'][$id]??null;if(!$v||!$v['company'])fail('TV não encontrada.',404);company($d,$u,$v['company']);return $v;
+ $u=user($d);$v=$d['devices'][$id]??null;if(!$v||!$v['company']||!empty($v['archived']))fail('TV não encontrada.',404);company($d,$u,$v['company']);return $v;
 }
 
 function reconnectState(array $v): ?array {
@@ -91,4 +91,31 @@ function houseConfig(array $d): array {
 }
 function photoDefault(array $d,string $c): int {
  $n=(int)($d['companies'][$c]['photo_duration']??15);return in_array($n,[0,5,10,15,20,30,60],true)?$n:15;
+}
+
+function operationalSummary(array $d): array {
+ $companies=[];$byCompany=[];
+ foreach($d['companies'] as $c){$companies[$c['id']]=['id'=>$c['id'],'name'=>$c['name'],'active'=>$c['active'],'city'=>$c['city']??'','region'=>$c['region']??'','segment'=>$c['segment']??'','tv_count'=>0,'online'=>0,'playing'=>0,'alerts'=>0,'locations'=>[]];}
+ foreach($d['entries'] as $e)$byCompany[$e['company']][]=$e;
+ $devices=[];
+ foreach($d['devices'] as $v){$c=$v['company']??'';if(!isset($companies[$c])||!empty($v['archived']))continue;
+  $scope=['companies'=>$d['companies'],'media'=>$d['media'],'entries'=>$byCompany[$c]??[]];
+  $city=$v['city']??'Uruguaiana';$region=$v['state_region']??'Rio Grande do Sul';
+  $h=tvHealth($scope,$v);$devices[]=['id'=>$v['id'],'name'=>$v['name'],'company'=>$c,'company_name'=>$companies[$c]['name'],'segment'=>$companies[$c]['segment'],'city'=>$city,'region'=>$region]+$h;
+  $companies[$c]['tv_count']++;if($h['online'])$companies[$c]['online']++;if($h['health']==='playing')$companies[$c]['playing']++;if($h['enabled']&&$h['health']!=='playing')$companies[$c]['alerts']++;
+  $companies[$c]['locations'][$city.'|'.$region]=['city'=>$city,'region'=>$region];
+ }
+ foreach($companies as &$c)$c['locations']=array_values($c['locations']);unset($c);
+ return ['companies'=>array_values($companies),'devices'=>$devices,'house_ad'=>houseConfig($d),'at'=>time()];
+}
+function archiveItem(array &$d,string $company,string $kind,string $id,array $item,string $name,string $actor,array $extra=[]): void {
+ $key=id();$d['trash'][$key]=['id'=>$key,'company'=>$company,'kind'=>$kind,'target'=>$id,'item'=>$item,'name'=>$name,'deleted_at'=>time(),'actor'=>$actor,'extra'=>$extra];
+}
+function trashList(array $d,string $c): array {
+ $rows=[];foreach($d['trash']??[] as $t)if($t['company']===$c)$rows[]=['id'=>$t['id'],'kind'=>$t['kind'],'name'=>$t['name'],'deleted_at'=>$t['deleted_at']];
+ usort($rows,fn($a,$b)=>$b['deleted_at']<=>$a['deleted_at']);return $rows;
+}
+function verifySensitive(string $password): void {
+ $ok=db(function(&$d)use($password){$u=user($d);if(!rate($d,'sensitive:'.$u['id'],8,900))return false;return strlen($password)<=72&&password_verify($password,$u['password']);},true);
+ if(!$ok)fail('Senha incorreta ou limite de tentativas. Aguarde antes de tentar novamente.',403);
 }
