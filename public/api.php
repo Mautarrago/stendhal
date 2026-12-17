@@ -1,0 +1,45 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/lib.php';
+header('X-Content-Type-Options: nosniff');
+try {
+$a=$_GET['a']??''; $method=$_SERVER['REQUEST_METHOD']; $p=$method==='POST'?input():[];
+if($a==='status'&&$method==='GET') {startSession();respond(db(function($d){$u=null;try{$u=publicUser(user($d));}catch(ApiError $e){} $_SESSION['csrf']??=token();return ['installed'=>count($d['users'])>0,'user'=>$u,'csrf'=>$_SESSION['csrf']];}));}
+if($method!=='POST')fail('Método inválido.',405);
+$ip=hash('sha256',$_SERVER['REMOTE_ADDR']??'unknown');
+if($a==='register'){
+    $out=db(function(&$d)use($ip){if(!$d['users']||!rate($d,'register'.$ip,30,3600))return null;foreach($d['devices'] as $k=>$v)if(!$v['company']&&$v['expires']<time())unset($d['devices'][$k]);if(count($d['devices'])>=1000)return null;do{$code=(string)random_int(10000000,99999999);$taken=false;foreach($d['devices'] as $v)if($v['code']===$code)$taken=true;}while($taken);$t=token();$i=id();$d['devices'][$i]=['id'=>$i,'token'=>hashToken($t),'code'=>$code,'expires'=>time()+900,'company'=>null,'name'=>'TV','last'=>0,'state'=>'pendente','enabled'=>true];return ['token'=>$t,'code'=>$code,'expires'=>time()+900];},true);if(!$out)fail('Limite de pareamento. Tente mais tarde.',429);respond($out);
+}
+if($a==='sync'||$a==='heartbeat'){
+    $out=db(function(&$d)use($p,$a){$v=deviceByToken($d,(string)($p['token']??''));if(!$v)fail('Dispositivo não encontrado.',401);$i=$v['id'];if(!$v['company']){if($v['expires']<time())fail('Código expirado.',410);return ['paired'=>false,'code'=>$v['code'],'expires'=>$v['expires']];} $company=$d['companies'][$v['company']]??null;$enabled=$v['enabled']&&($company['active']??false);$d['devices'][$i]['last']=time();$d['devices'][$i]['state']=substr((string)($p['state']??'sincronizando'),0,80);if(!$enabled)return ['paired'=>true,'enabled'=>false,'name'=>$v['name']];if($a==='heartbeat')return ['paired'=>true,'enabled'=>true];$entries=[];foreach($d['entries'] as $e)if($e['company']===$v['company']&&(!$e['device']||$e['device']===$i)&&isset($d['media'][$e['media']])&&($e['end']===null||$e['end']>time())){$m=$d['media'][$e['media']];$entries[]=array_merge($e,['mime'=>$m['mime'],'filename'=>$m['name'],'bytes'=>$m['bytes']]);}usort($entries,fn($x,$y)=>[$x['order'],$x['id']]<=>[$y['order'],$y['id']]);return ['paired'=>true,'enabled'=>true,'name'=>$v['name'],'orientation'=>$v['orientation']??'horizontal','fit'=>$v['fit']??'contain','mute'=>$v['mute']??true,'entries'=>$entries];},true);respond($out);
+}
+startSession(); if(!hash_equals($_SESSION['csrf']??'!',(string)($p['csrf']??'')))fail('Sessão inválida. Atualize a página.',403);
+if($a==='setup'){
+ $uid=db(function(&$d)use($p){if($d['users'])fail('Já instalado.',409);if(strlen(SETUP_KEY)<24||!hash_equals(SETUP_KEY,(string)($p['key']??'')))fail('Chave incorreta.',403);$i=id();$d['users'][$i]=['id'=>$i,'email'=>email($p['email']??null),'password'=>password($p['password']??null),'role'=>'admin','company'=>null,'active'=>true];return $i;},true);session_regenerate_id(true);$_SESSION['uid']=$uid;respond(['ok'=>true]);
+}
+if($a==='login'){
+ $u=db(function(&$d)use($p,$ip){if(!rate($d,'login'.$ip,12,900))return null;$e=strtolower(trim((string)($p['email']??'')));foreach($d['users'] as $u)if($u['email']===$e&&$u['active']&&password_verify((string)($p['password']??''),$u['password'])&&($u['role']==='admin'||($d['companies'][$u['company']]['active']??false)))return $u;return null;},true);if(!$u)fail('Credenciais inválidas ou limite de tentativas.',401);session_regenerate_id(true);$_SESSION['uid']=$u['id'];respond(['ok'=>true]);
+}
+if($a==='logout'){$_SESSION=[];session_destroy();respond(['ok'=>true]);}
+if($a==='dashboard'){respond(db(function($d)use($p){$u=user($d);$cs=array_values(array_filter($d['companies'],fn($c)=>$u['role']==='admin'||$c['id']===$u['company']));$c=$p['company']??($cs[0]['id']??'');if($c)company($d,$u,$c);$devices=[];foreach($d['devices'] as $v)if($c&&$v['company']===$c){unset($v['token'],$v['code']);$v['online']=$v['last']>time()-90;$devices[]=$v;}return ['companies'=>$cs,'company'=>$c,'devices'=>$devices,'media'=>array_values(array_filter($d['media'],fn($m)=>$c&&$m['company']===$c)),'entries'=>array_values(array_filter($d['entries'],fn($e)=>$c&&$e['company']===$c)),'users'=>array_values(array_map('publicUser',array_filter($d['users'],fn($x)=>$c&&$x['company']===$c)))];}));}
+if($a==='upload'){
+ db(function($d)use($p){company($d,user($d),(string)($p['company']??''));});$f=$_FILES['file']??null;if(!$f||$f['error']!==UPLOAD_ERR_OK)fail('Falha no envio. Verifique o limite PHP.');if($f['size']>MAX_MEDIA||$f['size']<1)fail('Arquivo até 100 MB.');$mime=(new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);$allow=['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm'];if(!in_array($mime,$allow,true))fail('Formato não aceito. Use JPG, PNG, WEBP, GIF, MP4 ou WEBM.');$i=id();$path=storage().'/media/'.$i; if(!move_uploaded_file($f['tmp_name'],$path))fail('Falha ao armazenar.');chmod($path,0600);try{$out=db(function(&$d)use($p,$f,$i,$mime){$u=user($d);$c=company($d,$u,(string)($p['company']??''));$size=0;foreach($d['media'] as $m)if($m['company']===$c)$size+=$m['bytes'];if($size+$f['size']>COMPANY_LIMIT)fail('Limite de armazenamento de 1 GB.');$d['media'][$i]=['id'=>$i,'company'=>$c,'name'=>substr(basename($f['name']),0,180),'mime'=>$mime,'bytes'=>$f['size']];return $d['media'][$i];},true);}catch(Throwable $e){unlink($path);throw $e;}respond($out);
+}
+$out=db(function(&$d)use($a,$p){$u=user($d);if($a==='change_password'){$d['users'][$u['id']]['password']=password($p['password']??null);return ['ok'=>true];}
+if($a==='company_create'){if($u['role']!=='admin')fail('Somente administrador.',403);$i=id();$d['companies'][$i]=['id'=>$i,'name'=>label($p['name']??null),'active'=>true];return ['id'=>$i];}
+$c=company($d,$u,(string)($p['company']??''));$i=(string)($p['id']??'');
+switch($a){
+case 'company_toggle':if($u['role']!=='admin')fail('Somente administrador.',403);$d['companies'][$c]['active']=(bool)($p['enabled']??false);break;
+case 'user_create':if($u['role']!=='admin')fail('Somente administrador.',403);$e=email($p['email']??null);foreach($d['users'] as $x)if($x['email']===$e)fail('E-mail já usado.');$i=id();$d['users'][$i]=['id'=>$i,'email'=>$e,'password'=>password($p['password']??null),'role'=>'client','company'=>$c,'active'=>true];break;
+case 'user_toggle':if($u['role']!=='admin'||($d['users'][$i]['company']??null)!==$c)fail('Não autorizado.',403);$d['users'][$i]['active']=(bool)$p['enabled'];break;
+case 'pair':$code=(string)($p['code']??'');$found=null;foreach($d['devices'] as $k=>$v)if(!$v['company']&&$v['expires']>=time()&&$v['code']===$code)$found=$k;if(!$found)fail('Código inválido ou expirado.');$d['devices'][$found]['company']=$c;$d['devices'][$found]['code']=null;$d['devices'][$found]['name']=label($p['name']??null);break;
+case 'device_update':if(($d['devices'][$i]['company']??null)!==$c)fail('TV não encontrada.',404);$d['devices'][$i]['name']=label($p['name']??null);$d['devices'][$i]['orientation']=($p['orientation']??'')==='vertical'?'vertical':'horizontal';$d['devices'][$i]['fit']=($p['fit']??'')==='cover'?'cover':'contain';$d['devices'][$i]['mute']=(bool)($p['mute']??true);$d['devices'][$i]['enabled']=(bool)($p['enabled']??true);break;
+case 'device_delete':if(($d['devices'][$i]['company']??null)!==$c)fail('TV não encontrada.',404);unset($d['devices'][$i]);foreach($d['entries'] as $k=>$e)if($e['device']===$i)unset($d['entries'][$k]);break;
+case 'media_delete':if(($d['media'][$i]['company']??null)!==$c)fail('Mídia não encontrada.',404);foreach($d['entries'] as $e)if($e['media']===$i)fail('Remova a mídia da programação antes.');unset($d['media'][$i]);break;
+case 'entry_save':$m=(string)($p['media']??'');$target=(string)($p['device']??'');if(($d['media'][$m]['company']??null)!==$c||($target&&($d['devices'][$target]['company']??null)!==$c))fail('Mídia ou TV inválida.');if($i&&($d['entries'][$i]['company']??null)!==$c)fail('Item não encontrado.',404);$i=$i?:id();$start=dt($p['start']??null);$end=dt($p['end']??null);if($start!==null&&$end!==null&&$start>=$end)fail('Fim deve ser posterior ao início.');$duration=(int)($p['duration']??10);if($duration<1||$duration>3600)fail('Duração entre 1 e 3600 segundos.');$d['entries'][$i]=['id'=>$i,'company'=>$c,'media'=>$m,'device'=>$target?:null,'duration'=>$duration,'order'=>(int)($p['order']??0),'start'=>$start,'end'=>$end];break;
+case 'entry_delete':if(($d['entries'][$i]['company']??null)!==$c)fail('Item não encontrado.',404);unset($d['entries'][$i]);break;
+default:fail('Operação desconhecida.',404);
+}return ['ok'=>true];},true);
+if($a==='media_delete'){ $path=storage().'/media/'.(string)$p['id'];if(is_file($path))@unlink($path); }
+respond($out);
+} catch(ApiError $e){http_response_code($e->status);respond(['error'=>$e->getMessage()]);}catch(Throwable $e){error_log((string)$e);http_response_code(500);respond(['error'=>'Erro interno. Verifique o log e as permissões do servidor.']);}

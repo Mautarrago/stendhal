@@ -1,15 +1,12 @@
-FROM node:22-bookworm-slim AS build
-RUN apt-get update && apt-get install -y --no-install-recommends openjdk-17-jdk-headless ant unzip git python3 ca-certificates && rm -rf /var/lib/apt/lists/*
-WORKDIR /src
-COPY . .
-RUN sed -i '/out.println("tcp_port=" + this.tcpPort);/a\        out.println("http_port=8080");' src/games/stendhal/server/core/engine/generateini/ServerIniConfiguration.java
-RUN ant dist_server_binary && mkdir /out && unzip -q build/stendhal-server-*.zip -d /out
-
-FROM eclipse-temurin:17-jre-jammy
-WORKDIR /stendhal
-COPY --from=build /out/ ./
-ENV STENDHAL_DB_TYPE=h2db STENDHAL_DB_PATH=/persist/h2db STENDHAL_KEY_SIZE=2048
-RUN mkdir -p /persist /stendhal/log
-ENV PORT=8080
-EXPOSE 8080 32160
-CMD ["sh","-c","umask 077; exec java -Xmx300m -cp '.:data/script/:data/conf/:*:libs/*' games.stendhal.server.StendhalServer -auto-config -c /persist/server.ini"]
+FROM php:8.3-apache
+ENV MIDIA_STORAGE=/persist/midiatv PORT=8080
+RUN sed -i 's/Listen 80$/Listen 8080/' /etc/apache2/ports.conf \
+ && sed -i 's/<VirtualHost \*:80>/<VirtualHost *:8080>/' /etc/apache2/sites-available/000-default.conf \
+ && printf '%s\n' '<Directory /var/www/html>' '    Options -Indexes' '    AllowOverride All' '    Require all granted' '</Directory>' 'SetEnvIf X-Forwarded-Proto "^https$" HTTPS=on' > /etc/apache2/conf-available/midiatv.conf \
+ && a2enconf midiatv \
+ && printf '%s\n' 'upload_max_filesize=100M' 'post_max_size=105M' 'max_execution_time=180' 'max_input_time=180' 'expose_php=Off' 'session.cookie_httponly=1' 'session.cookie_secure=1' > /usr/local/etc/php/conf.d/midiatv.ini
+COPY public/ /var/www/html/
+COPY start.sh /usr/local/bin/midiatv-start
+RUN chmod 755 /usr/local/bin/midiatv-start
+EXPOSE 8080
+CMD ["/usr/local/bin/midiatv-start"]
