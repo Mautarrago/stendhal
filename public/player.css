@@ -27,3 +27,19 @@
 #stage.vertical #temperature{font-size:4vw}
 #stage.vertical .clock{width:auto;min-width:28%;border-top:0;padding-top:0}
 #stage.vertical #ticker{grid-row:3}
+
+/* Institutional disclosure: only the weather region changes. */
+#weather{position:relative}
+#house-ad[hidden]{display:none!important}
+#house-ad{position:absolute;inset:0 0 auto;bottom:var(--clock-zone,24%);z-index:2;background:linear-gradient(155deg,#10243b,#183b59);color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(5px,1.5vh,22px);padding:5%;border-radius:5px 5px 0 0;overflow:hidden}
+.house-logo{width:clamp(32px,5vw,100px);height:auto;flex-shrink:1;min-height:0;max-height:24%}
+.house-brand{font-size:clamp(19px,2.6vw,58px);font-weight:850;letter-spacing:-.035em;line-height:1.1}
+.house-brand span{color:#5eead4}
+.house-title{font-size:clamp(16px,2.2vw,48px);font-weight:850;line-height:1.1;color:#fff}
+.house-description{font-size:clamp(10px,1.2vw,26px);line-height:1.25;color:#d6e7f5}
+.house-contact{font-size:clamp(10px,1.3vw,28px);font-weight:750;color:#5eead4;line-height:1.2;overflow-wrap:anywhere}
+#stage.vertical #house-ad{inset:0 auto 0 0;width:var(--ad-width,70%);border-radius:5px 0 0 5px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:repeat(3,minmax(0,auto));gap:2px 8px;padding:2%}
+#stage.vertical .house-logo{grid-row:1 / 4;max-height:100%;width:clamp(24px,4vw,65px)}
+#stage.vertical .house-brand,#stage.vertical .house-title{font-size:clamp(13px,1.8vw,30px)}
+#stage.vertical .house-description{display:none}
+#stage.vertical .house-contact{font-size:clamp(10px,1.3vw,22px)}
