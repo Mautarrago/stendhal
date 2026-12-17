@@ -8,5 +8,7 @@ RUN sed -i 's/Listen 80$/Listen 8080/' /etc/apache2/ports.conf \
 COPY public/ /var/www/html/
 COPY start.sh /usr/local/bin/midiatv-start
 RUN chmod 755 /usr/local/bin/midiatv-start && for f in /var/www/html/*.php; do php -l "$f" || exit 1; done
+COPY tests/operations.php /tmp/midiatv-operations-test.php
+RUN php /tmp/midiatv-operations-test.php && rm /tmp/midiatv-operations-test.php
 EXPOSE 8080
 CMD ["/usr/local/bin/midiatv-start"]

@@ -116,6 +116,6 @@ function trashList(array $d,string $c): array {
  usort($rows,fn($a,$b)=>$b['deleted_at']<=>$a['deleted_at']);return $rows;
 }
 function verifySensitive(string $password): void {
- $ok=db(function(&$d)use($password){$u=user($d);if(!rate($d,'sensitive:'.$u['id'],8,900))return false;return strlen($password)<=72&&password_verify($password,$u['password']);},true);
+ $ok=db(function(&$d)use($password){$u=user($d);$key='sensitive:'.$u['id'];if(!rate($d,$key,8,900))return false;$valid=strlen($password)<=72&&password_verify($password,$u['password']);if($valid)unset($d['attempts'][$key]);return $valid;},true);
  if(!$ok)fail('Senha incorreta ou limite de tentativas. Aguarde antes de tentar novamente.',403);
 }
