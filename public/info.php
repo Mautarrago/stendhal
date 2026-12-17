@@ -25,9 +25,10 @@ function cachedInfo(string $key,int $ttl,int $max,callable $load): ?array {
 }
 function normalized(string $v): string {return strtolower(trim((string)iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$v)));}
 try{
- if($_SERVER['REQUEST_METHOD']!=='POST')fail('Método inválido',405);
+ if($_SERVER['REQUEST_METHOD']==='GET'&&isset($_GET['preview'])){startSession();$v=db(fn($d)=>previewDevice($d,(string)$_GET['preview']));session_write_close();}
+ else{if($_SERVER['REQUEST_METHOD']!=='POST')fail('Método inválido',405);
  $p=input();$t=(string)($p['token']??'');
- $v=db(function($d)use($t){$v=deviceByToken($d,$t);if(!$v||!$v['company']||!$v['enabled']||!($d['companies'][$v['company']]['active']??false))fail('Não autorizado',403);return $v;});
+ $v=db(function($d)use($t){$v=deviceByToken($d,$t);if(!$v||!$v['company']||!$v['enabled']||!($d['companies'][$v['company']]['active']??false))fail('Não autorizado',403);return $v;});}
  $city=$v['city']??'Uruguaiana';$region=$v['state_region']??'Rio Grande do Sul';
  $weather=cachedInfo('weather:'.normalized($city).'|'.normalized($region),900,7200,function()use($city,$region){
    if(normalized($city)==='uruguaiana'&&normalized($region)==='rio grande do sul'){$lat=-29.7614;$lon=-57.0853;}

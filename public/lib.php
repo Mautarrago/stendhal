@@ -38,3 +38,27 @@ function deviceByToken(array $d,string $t): ?array {if(!preg_match('/^[a-f0-9]{6
 function input(): array {if(str_contains($_SERVER['CONTENT_TYPE']??'','application/json')){ $p=json_decode(file_get_contents('php://input'),true); if(!is_array($p))fail('JSON inválido.');return $p;}return $_POST;}
 function dt(mixed $v): ?int {if($v===null||$v==='')return null;if(!is_string($v))fail('Data inválida.');$x=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$v); if(!$x||$x->format('Y-m-d\TH:i')!==$v)fail('Data inválida.');return $x->getTimestamp();}
 function respond(mixed $data): never {header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);exit;}
+
+function tvEntries(array $d,array $v): array {
+ $entries=[];foreach($d['entries'] as $e)if($e['company']===$v['company']&&(!$e['device']||$e['device']===$v['id'])&&isset($d['media'][$e['media']])&&($e['end']===null||$e['end']>time())){$m=$d['media'][$e['media']];$entries[]=array_merge($e,['mime'=>$m['mime'],'filename'=>$m['name'],'bytes'=>$m['bytes']]);}
+ usort($entries,fn($x,$y)=>[$x['order'],$x['id']]<=>[$y['order'],$y['id']]);return $entries;
+}
+function tvHealth(array $d,array $v): array {
+ $now=time();$enabled=$v['enabled']&&($d['companies'][$v['company']]['active']??false);$online=($v['last']??0)>$now-90;
+ $entries=array_values(array_filter(tvEntries($d,$v),fn($e)=>$e['start']===null||$e['start']<=$now));
+ $r=$v['report']??null;$fresh=is_array($r)&&($r['at']??0)>$now-90;$entry=null;
+ if($fresh)foreach($entries as $e)if($e['id']===($r['entry']??'')){$entry=$e;break;}
+ if(!$enabled)$state='paused';elseif(!$online)$state='offline';elseif(!$entries)$state='empty';elseif(!$fresh)$state='unknown';elseif(($r['kind']??'')==='playing'&&$entry)$state='playing';elseif(($r['kind']??'')==='loading'&&$now-($r['since']??0)<60)$state='loading';else $state='fault';
+ return ['online'=>$online,'health'=>$state,'expected'=>count($entries),'last'=>$v['last']??0,'report_at'=>$r['at']??0,'reported_entry'=>$entry['id']??null,'reported_name'=>$entry['filename']??null,'position'=>$r['position']??0,'enabled'=>$enabled];
+}
+function tvReport(array &$d,array $v,array $p): void {
+ if(!isset($p['report'])||!is_array($p['report']))return;
+ $r=$p['report'];$kind=$r['kind']??'unknown';if(!in_array($kind,['playing','loading','empty','fault','paused'],true))$kind='fault';
+ $eid=is_string($r['entry']??null)?$r['entry']:'';
+ if($kind==='playing'){ $ok=false;foreach(tvEntries($d,$v) as $e)if($e['id']===$eid&&($e['start']===null||$e['start']<=time())){$ok=true;break;}if(!$ok)$kind='fault';}
+ $prev=$d['devices'][$v['id']]['report']??[];$since=($prev['kind']??'')===$kind?($prev['since']??time()):time();
+ $d['devices'][$v['id']]['report']=['kind'=>$kind,'entry'=>preg_match('/^[a-f0-9]{32}$/D',$eid)?$eid:'','at'=>time(),'since'=>$since,'position'=>max(0,min(86400,is_numeric($r['position']??null)?(float)$r['position']:0))];
+}
+function previewDevice(array $d,string $id): array {
+ $u=user($d);$v=$d['devices'][$id]??null;if(!$v||!$v['company'])fail('TV não encontrada.',404);company($d,$u,$v['company']);return $v;
+}

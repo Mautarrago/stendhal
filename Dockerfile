@@ -7,6 +7,6 @@ RUN sed -i 's/Listen 80$/Listen 8080/' /etc/apache2/ports.conf \
  && printf '%s\n' 'upload_max_filesize=100M' 'post_max_size=105M' 'max_execution_time=180' 'max_input_time=180' 'expose_php=Off' 'session.cookie_httponly=1' 'session.cookie_secure=1' > /usr/local/etc/php/conf.d/midiatv.ini
 COPY public/ /var/www/html/
 COPY start.sh /usr/local/bin/midiatv-start
-RUN chmod 755 /usr/local/bin/midiatv-start
+RUN chmod 755 /usr/local/bin/midiatv-start && for f in /var/www/html/*.php; do php -l "$f" || exit 1; done
 EXPOSE 8080
 CMD ["/usr/local/bin/midiatv-start"]
