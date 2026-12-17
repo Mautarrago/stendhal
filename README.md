@@ -11,3 +11,6 @@ Aplicativo Android (7.0 ou superior), sem dependências externas além do WebVie
 A reprodução offline depende do cache persistente do player web e de WebView compatível. Nenhuma mídia está embutida no APK. O app não ignora certificados TLS nem abre sites externos.
 ## Compilação
 SDK Android 34 + build-tools 34.0.0 e JDK 17; execute bash build.sh. O APK beta é assinado com chave de teste gerada na compilação; uma futura compilação independente pode exigir reinstalação. Para produção, definir uma chave de assinatura privada permanente, fora do repositório.
+
+## Artefato beta
+O APK assinado e seu SHA-256 são publicados nos artefatos da compilação GitHub Actions.
