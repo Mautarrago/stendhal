@@ -84,3 +84,11 @@ function reconnectAck(array &$d,array $v,array $p): void {
 function reconnectOffer(array $v): ?array {
  $c=reconnectState($v);return $c&&in_array($c['phase'],['queued','received'],true)?['id'=>$c['id']]:null;
 }
+
+function houseConfig(array $d): array {
+ $v=$d['house_ad']??[];
+ return ['enabled'=>(bool)($v['enabled']??true),'title'=>$v['title']??'ANUNCIE AQUI!','description'=>$v['description']??'Sua empresa na televisão.','contact'=>$v['contact']??'','weather_seconds'=>60,'ad_seconds'=>15];
+}
+function photoDefault(array $d,string $c): int {
+ $n=(int)($d['companies'][$c]['photo_duration']??15);return in_array($n,[0,5,10,15,20,30,60],true)?$n:15;
+}
