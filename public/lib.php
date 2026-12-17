@@ -49,7 +49,7 @@ function tvHealth(array $d,array $v): array {
  $r=$v['report']??null;$fresh=is_array($r)&&($r['at']??0)>$now-90;$entry=null;
  if($fresh)foreach($entries as $e)if($e['id']===($r['entry']??'')){$entry=$e;break;}
  if(!$enabled)$state='paused';elseif(!$online)$state='offline';elseif(!$entries)$state='empty';elseif(!$fresh)$state='unknown';elseif(($r['kind']??'')==='playing'&&$entry)$state='playing';elseif(($r['kind']??'')==='loading'&&$now-($r['since']??0)<60)$state='loading';else $state='fault';
- return ['online'=>$online,'health'=>$state,'expected'=>count($entries),'last'=>$v['last']??0,'report_at'=>$r['at']??0,'reported_entry'=>$entry['id']??null,'reported_name'=>$entry['filename']??null,'position'=>$r['position']??0,'enabled'=>$enabled];
+ return ['online'=>$online,'health'=>$state,'expected'=>count($entries),'last'=>$v['last']??0,'report_at'=>$r['at']??0,'reported_entry'=>$entry['id']??null,'reported_name'=>$entry['filename']??null,'position'=>$r['position']??0,'enabled'=>$enabled,'reconnect'=>reconnectState($v)];
 }
 function tvReport(array &$d,array $v,array $p): void {
  if(!isset($p['report'])||!is_array($p['report']))return;
@@ -61,4 +61,26 @@ function tvReport(array &$d,array $v,array $p): void {
 }
 function previewDevice(array $d,string $id): array {
  $u=user($d);$v=$d['devices'][$id]??null;if(!$v||!$v['company'])fail('TV não encontrada.',404);company($d,$u,$v['company']);return $v;
+}
+
+function reconnectState(array $v): ?array {
+ $c=$v['reconnect']??null;if(!is_array($c))return null;
+ if(in_array($c['phase'],['queued','received','synced'],true)&&time()-$c['requested']>600)$c['phase']='timeout';
+ return $c;
+}
+function reconnectAck(array &$d,array $v,array $p): void {
+ $c=reconnectState($v);$ack=$p['reconnect_ack']??null;
+ if(!$c||!is_array($ack)||($ack['id']??'')!==$c['id']||in_array($c['phase'],['timeout','playing','empty'],true))return;
+ $phase=$ack['phase']??'';if(!in_array($phase,['received','synced','error'],true))return;
+ if($phase==='received'&&$c['phase']!=='queued')return;
+ $c['phase']=$phase;$c['updated']=time();
+ if($phase==='synced'){
+  $health=tvHealth($d,$d['devices'][$v['id']]);
+  if($health['health']==='playing')$c['phase']='playing';
+  elseif($health['expected']===0)$c['phase']='empty';
+ }
+ $d['devices'][$v['id']]['reconnect']=$c;
+}
+function reconnectOffer(array $v): ?array {
+ $c=reconnectState($v);return $c&&in_array($c['phase'],['queued','received'],true)?['id'=>$c['id']]:null;
 }
