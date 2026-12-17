@@ -1,0 +1,29 @@
+name: Compilar MídiaTV Player
+on:
+  push:
+    branches: [midiatv-android-v1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: SDK Android
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Compilar, assinar e verificar APK
+        run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MidiaTV-Player-1.0-Beta
+          path: |
+            build/MidiaTV_Player_1.0_Beta.apk
+            build/SHA256.txt
+          if-no-files-found: error
