@@ -28,9 +28,10 @@ try{
  if($_SERVER['REQUEST_METHOD']!=='POST')fail('Método inválido',405);
  $p=input();$t=(string)($p['token']??'');
  $v=db(function($d)use($t){$v=deviceByToken($d,$t);if(!$v||!$v['company']||!$v['enabled']||!($d['companies'][$v['company']]['active']??false))fail('Não autorizado',403);return $v;});
- $city=$v['city']??'São Borja';$region=$v['state_region']??'Rio Grande do Sul';
+ $city=$v['city']??'Uruguaiana';$region=$v['state_region']??'Rio Grande do Sul';
  $weather=cachedInfo('weather:'.normalized($city).'|'.normalized($region),900,7200,function()use($city,$region){
-   if(normalized($city)==='sao borja'&&normalized($region)==='rio grande do sul'){$lat=-28.66;$lon=-56.00;}
+   if(normalized($city)==='uruguaiana'&&normalized($region)==='rio grande do sul'){$lat=-29.7614;$lon=-57.0853;}
+   elseif(normalized($city)==='sao borja'&&normalized($region)==='rio grande do sul'){$lat=-28.66;$lon=-56.00;}
    else{$geo=json_decode(getRemote('https://geocoding-api.open-meteo.com/v1/search?'.http_build_query(['name'=>$city,'count'=>30,'language'=>'pt','countryCode'=>'BR'])),true,512,JSON_THROW_ON_ERROR);
     $match=null;foreach($geo['results']??[] as $x){if(normalized((string)($x['name']??''))===normalized($city)&&normalized((string)($x['admin1']??''))===normalized($region)){$match=$x;break;}}if(!$match)throw new RuntimeException('Cidade não localizada');$lat=(float)$match['latitude'];$lon=(float)$match['longitude'];}
    $key=getenv('OPEN_METEO_API_KEY')?:'';$host=$key?'https://customer-api.open-meteo.com':'https://api.open-meteo.com';
