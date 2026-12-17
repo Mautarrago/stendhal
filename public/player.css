@@ -1,1 +1,29 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080f19;color:#e4edf5;font:18px system-ui,Arial,sans-serif}#stage,#screen{position:absolute;inset:0;overflow:hidden;background:#080f19}#stage.vertical{width:100vh;height:100vw;top:50%;left:50%;transform:translate(-50%,-50%) rotate(90deg)}#screen img,#screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#080f19}#overlay{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#080f19;text-align:center;padding:25px}#overlay.hidden{display:none}.brand{font-size:clamp(26px,4vw,52px);font-weight:800;letter-spacing:-1px}.brand span{color:#5eead4}h1{font-size:clamp(30px,7vw,86px);margin:15px 0;letter-spacing:2px}p{color:#a7b9c9;max-width:80%;margin:4px 0 22px}button{color:white;background:#087d77;border:none;border-radius:8px;padding:12px 20px;font:inherit;margin:5px;cursor:pointer}#hint{position:fixed;right:10px;bottom:8px;background:#08121cbb;color:#d6e8ee;padding:3px 8px;border-radius:5px;font-size:12px;pointer-events:none}#hint:empty{display:none}
+
+#stage{display:grid;grid-template-columns:minmax(0, 74fr) minmax(0,26fr);grid-template-rows:minmax(0,1fr) 7.5%;gap:clamp(4px,.45vw,12px);padding:clamp(4px,.45vw,12px);background:#101b2a}
+#screen{position:relative;inset:auto;grid-column:1;grid-row:1;min-width:0;min-height:0;border-radius:5px;isolation:isolate}
+#weather{grid-column:2;grid-row:1;min-width:0;min-height:0;border-radius:5px;background:#edf4fc;color:#18354f;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:8% 5%;overflow:hidden;container-type:inline-size}
+#city{font-size:clamp(16px,1.65vw,40px);font-weight:800;line-height:1.15;text-transform:uppercase;overflow-wrap:anywhere}
+.weather-main{width:100%;display:flex;flex-direction:column;align-items:center;gap:.4vh}
+#weather-icon{font-size:clamp(36px,6vw,135px);line-height:1.15}
+#temperature{font-size:clamp(42px,6vw,145px);font-weight:800;line-height:1}
+#condition{font-size:clamp(12px,1.25vw,32px);line-height:1.2}
+#range{font-size:clamp(11px,1vw,25px);color:#526a82;margin-top:1vh}
+#weather-source{font-size:clamp(8px,.65vw,15px);color:#526a82}
+.clock{border-top:1px solid #b9cadb;width:100%;padding-top:7%}
+#clock{font-size:clamp(30px,4.3vw,112px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#date{font-size:clamp(10px,1.1vw,27px);line-height:1.25;margin-top:1vh}
+#ticker{grid-column:1 / -1;grid-row:2;display:flex;align-items:center;overflow:hidden;background:#edf4fc;color:#18354f;border-radius:4px;font-size:clamp(12px,1.45vw,34px)}
+#ticker strong{height:100%;display:flex;align-items:center;background:#c52b36;color:white;padding:0 1.2vw;flex:none;z-index:1}
+#ticker small{font-size:.58em;padding:0 .6vw;flex:none;color:#526a82}
+#ticker-window{flex:1;min-width:0;overflow:hidden;white-space:nowrap}
+#news-text{display:inline-block;white-space:nowrap;padding-left:100%;will-change:transform;animation:news-scroll var(--scroll-time,35s) linear infinite}
+@keyframes news-scroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+#stage.vertical{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 22% 6%}
+#stage.vertical #screen{grid-column:1;grid-row:1}
+#stage.vertical #weather{grid-column:1;grid-row:2;flex-direction:row;padding:2%;gap:3%;container-type:normal}
+#stage.vertical .weather-main{width:auto;flex:1;gap:0}
+#stage.vertical #weather-icon{font-size:4vw}
+#stage.vertical #temperature{font-size:4vw}
+#stage.vertical .clock{width:auto;min-width:28%;border-top:0;padding-top:0}
+#stage.vertical #ticker{grid-row:3}
