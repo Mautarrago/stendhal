@@ -10,8 +10,8 @@ try{
  const png=await tv.locator('#pair-qr').screenshot();
  const page=await browser.newPage({viewport:{width:390,height:844}});
  await page.goto(root+'/');
- await page.locator('[name=email]').fill('admin@example.invalid');
- await page.locator('[name=password]').fill('MidiaTest-123456789');
+ await page.locator('form[data-form=login] [name=email]').fill('admin@example.invalid');
+ await page.locator('form[data-form=login] [name=password]').fill('MidiaTest-123456789');
  await page.locator('form[data-form=login] button').click();
  await page.locator('#homeCompanyList button.company-title').filter({hasText:'Bigao'}).click();
  await page.locator('[data-action=tab][data-id=tvs], [data-action=local][data-id=tvs], .local-tile[data-id=tvs]').first().click();
