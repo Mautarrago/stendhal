@@ -18,7 +18,7 @@ try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  await page.goto(root);await page.getByRole('button',{name:'Criar minha conta',exact:true}).waitFor();
  await page.getByLabel('E-mail').fill('prepaid@example.invalid');await page.getByLabel('Senha',{exact:true}).fill('Client-test-password-123');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.getByRole('heading',{name:'Cliente teste pré-pago',exact:true}).waitFor();
- await page.locator('.plan-panel summary').first().click();await page.getByText('Pagamento necessário:',{exact:false}).waitFor();assert.ok((await page.locator('.plan-panel').innerText()).includes('R$ 10,00'));assert.ok(!(await page.locator('.plan-panel').innerText()).includes('Editar plano e valores'));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await page.locator('.plan-panel summary').first().click();await page.getByText('Pagamento necessário:',{exact:false}).waitFor();assert.match(await page.locator('.plan-panel').innerText(),/R\$\s*10,00/);assert.ok(!(await page.locator('.plan-panel').innerText()).includes('Editar plano e valores'));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await page.locator('.local-tile[data-id=tvs]').click();await page.locator('.tv-list-card').filter({hasText:'Tela 3'}).click();await page.getByText('Esta TV é extra',{exact:false}).waitFor();
  await page.locator('.display-settings summary').click();assert.equal(await page.locator('.display-profile .mode-illustration').count(),3);
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
