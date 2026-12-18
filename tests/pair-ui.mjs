@@ -88,7 +88,7 @@ try{
  await userPage.locator('form[data-form=login] [name=password]').fill('MidiaTest-123456789');
  await userPage.locator('form[data-form=login] button').click();
  await userPage.getByRole('heading',{name:'Mensalidades das TVs extras',exact:true}).waitFor();
- await userPage.getByRole('button',{name:/Meus clientes Empresas/}).click();
+ await userPage.locator('button[data-id=company_sales]').click();
  await userPage.getByRole('heading',{name:'Empresas e vencimentos',exact:true}).waitFor();
  const client=userPage.locator('.sales-price').filter({hasText:'Cliente da revenda'});
  await client.waitFor();
