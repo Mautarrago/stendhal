@@ -13,8 +13,7 @@ function salesScope(array $d,array $u,array $p): array {
 function salesTargets(array $d,string $c): array {
  $out=[];
  if($c===''){
-  $owner=$d['billing_settings']['owner_company']??'';
-  foreach($d['companies'] as $id=>$row)if($id!==$owner&&empty($row['self_service'])&&!empty($row['active']))$out[$id]=['id'=>$id,'name'=>$row['name'],'count'=>finCount($d,(string)$id)];
+  foreach($d['companies'] as $id=>$row)if(empty($row['self_service'])&&!empty($row['active']))$out[$id]=['id'=>$id,'name'=>$row['name'],'count'=>finCount($d,(string)$id)];
  }else foreach(companyScreenIds($d,$c) as $id)$out[$id]=['id'=>$id,'name'=>$d['devices'][$id]['name'],'count'=>1];
  return $out;
 }

@@ -21,23 +21,19 @@ function finPlan(array $c): array {
 function finCount(array $d,string $company): int {return count(companyScreenIds($d,$company));}
 function finEstimate(array $plan,int $count): int {return max(0,$count-$plan['included'])*$plan['cents'];}
 function finScreenInvoiceOpen(array $i): bool{return ($i['kind']??'')==='screen'&&empty($i['paid_on'])&&empty($i['voided_at']);}
-/* Fixed price policy, applied once to existing data; the first company created by the ADM is owned by the ADM. */
+/* Origin-based billing: public or ADM-created independent users pay per extra TV; direct ADM companies are exempt. */
 function finApplyPricingPolicy(array &$d,?int $now=null): void {
- $now??=time();
- $settings=$d['billing_settings']??[];$owner=(string)($settings['owner_company']??'');
- $initialized=!empty($settings['pricing_policy_325']);
- if($initialized&&$owner!=='')return;
- if($owner==='')foreach($d['companies']??[] as $id=>$company)if(empty($company['self_service'])){$owner=(string)$id;break;}
- if($initialized&&$owner==='')return;
- $d['billing_settings']=array_merge($settings,['pricing_policy_325'=>true,'owner_company'=>$owner]);
+ $now??=time();$settings=$d['billing_settings']??[];
+ if(!empty($settings['pricing_policy_327']))return;
+ $settings['pricing_policy_327']=true;unset($settings['owner_company']);$d['billing_settings']=$settings;
  foreach($d['companies']??[] as $id=>$company){
-  $old=$company['billing']??[];$wanted=(string)$id===$owner?'exempt':'prepaid';
+  $old=$company['billing']??[];$wanted=!empty($company['self_service'])?'prepaid':'exempt';
   if(($old['kind']??'')!==$wanted){
-   if($old&&!isset($company['billing_before_325']))$d['companies'][$id]['billing_before_325']=$old;
+   if($old&&!isset($company['billing_before_327']))$d['companies'][$id]['billing_before_327']=$old;
    $d['companies'][$id]['billing']=$wanted==='exempt'?['kind'=>'exempt','day'=>(int)($old['day']??10)]:['kind'=>'prepaid','day'=>(int)($old['day']??10),'free_ids'=>$old['free_ids']??[]];
   }
   foreach($d['invoices']??[] as $key=>$invoice)if(($invoice['company']??'')===(string)$id&&empty($invoice['paid_on'])&&empty($invoice['voided_at'])&&($wanted==='exempt'||($invoice['kind']??'')!=='screen')){
-   $d['invoices'][$key]['voided_at']=$now;$d['invoices'][$key]['void_reason']='Correção da política de mensalidade';
+   $d['invoices'][$key]['voided_at']=$now;$d['invoices'][$key]['void_reason']='Correção: cadastro direto do ADM sem cobrança por tela';
   }
  }
 }
@@ -91,12 +87,14 @@ function finPayInvoice(array &$d,array $u,string $id,string $date): void {
 function finSummary(array $d,string $month): array {
     $month=finMonth($month);
     $companies=[];$billed=0;$received=0;$expenses=0;$outstanding=0;$overdue=0;$now=date('Y-m-d');
+    $separate=!empty($d['billing_settings']['pricing_policy_327']);
     foreach($d['companies'] as $id=>$c){
+        if($separate&&empty($c['self_service']))continue;
         $plan=finPlan($c);$n=finCount($d,$id);
         $companies[]=['id'=>$id,'name'=>$c['name'],'city'=>$c['city']??'','active'=>$c['active'],'count'=>$n,'kind'=>$plan['kind'],'included'=>$plan['included'],'cents'=>$plan['cents'],'day'=>$plan['day'],'estimate'=>finEstimate($plan,$n),'pending_total'=>array_sum(array_map(fn($i)=>$i['company']===$id&&finScreenInvoiceOpen($i)?$i['total']:0,$d['invoices']??[]))];
     }
     $invoices=[];foreach($d['invoices']??[] as $i){
-        if(!empty($i['voided_at']))continue;
+        if(!empty($i['voided_at'])||($separate&&empty($d['companies'][$i['company']]['self_service'])))continue;
         if($i['month']===$month){$billed+=$i['total'];$invoices[]=$i;}
         if(!empty($i['paid_on'])&&str_starts_with($i['paid_on'],$month.'-'))$received+=$i['total'];
         if(empty($i['paid_on'])){$outstanding+=$i['total'];if($i['due']<$now)$overdue+=$i['total'];}
@@ -116,9 +114,9 @@ function finAction(array &$d,array $u,string $action,array $p): array {
             $day=filter_var($p['day']??null,FILTER_VALIDATE_INT);
             if($day===false||$day<1||$day>31)fail('Vencimento de 1 a 31.');
             $kind=$p['kind']??'prepaid';if(!in_array($kind,['custom','prepaid','exempt'],true))fail('Plano inválido.');
-            if(!empty($d['billing_settings']['pricing_policy_325'])){
-             $expected=$c===($d['billing_settings']['owner_company']??'')?'exempt':'prepaid';
-             if($kind!==$expected)fail('Plano fixo: primeira empresa do ADM isenta; demais, duas TVs grátis e R$ 5 por extra.');
+            if(!empty($d['billing_settings']['pricing_policy_327'])){
+             $expected=!empty($d['companies'][$c]['self_service'])?'prepaid':'exempt';
+             if($kind!==$expected)fail('Cadastro direto do ADM: isento. Usuários independentes: duas TVs grátis e R$ 5 por extra.');
             }
             $old=$d['companies'][$c]['billing']??[];
             $d['companies'][$c]['billing']=$kind==='prepaid'?['kind'=>'prepaid','day'=>$day,'free_ids'=>$old['free_ids']??[]]:($kind==='exempt'?['kind'=>'exempt','day'=>$day]:['kind'=>'custom','cents'=>finMoney($p['price']??null),'day'=>$day]);

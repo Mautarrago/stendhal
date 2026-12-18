@@ -1,7 +1,7 @@
-name: MídiaTV 3.2.6 — validar gestor, revenda e exclusão
+name: MídiaTV 3.2.7 — validar cadastros e financeiros separados
 on:
   push:
-    branches: [midiatv-v3.2.4-pareamento-validacao, midiatv-v3.2.5-exclusao-validacao, midiatv-v3.2.6-revenda-validacao]
+    branches: [midiatv-v3.2.4-pareamento-validacao, midiatv-v3.2.5-exclusao-validacao, midiatv-v3.2.6-revenda-validacao, midiatv-v3.2.7-cadastros-validacao]
   workflow_dispatch:
 permissions:
   contents: read

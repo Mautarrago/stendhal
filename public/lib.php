@@ -167,7 +167,7 @@ function photoDefault(array $d,string $c): int {
 
 function operationalSummary(array $d): array {
  $companies=[];$byCompany=[];
- foreach($d['companies'] as $c){$companies[$c['id']]=['id'=>$c['id'],'name'=>$c['name'],'active'=>$c['active'],'city'=>$c['city']??'','region'=>$c['region']??'','segment'=>$c['segment']??'','tv_count'=>0,'online'=>0,'playing'=>0,'alerts'=>0,'locations'=>[]];}
+ foreach($d['companies'] as $c){$companies[$c['id']]=['id'=>$c['id'],'name'=>$c['name'],'active'=>$c['active'],'city'=>$c['city']??'','region'=>$c['region']??'','segment'=>$c['segment']??'','self_service'=>!empty($c['self_service']),'tv_count'=>0,'online'=>0,'playing'=>0,'alerts'=>0,'locations'=>[]];}
  foreach($d['entries'] as $e)$byCompany[$e['company']][]=$e;
  $devices=[];
  foreach($d['devices'] as $v){$c=$v['company']??'';if(!isset($companies[$c])||!empty($v['archived']))continue;

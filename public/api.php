@@ -79,7 +79,21 @@ if($a==='news_save'){
  $d['news_config']=$rows;return ['ok'=>true];
 }
 if($a==='signup_update'){if($u['role']!=='admin')fail('Somente administrador.',403);$d['billing_settings']['signup_enabled']=(bool)($p['enabled']??false);return ['ok'=>true];}
-if($a==='company_create'){if($u['role']!=='admin')fail('Somente administrador.',403);$i=id();$d['companies'][$i]=['id'=>$i,'name'=>label($p['name']??null),'active'=>true,'city'=>trim((string)($p['city']??''))===''?'':label($p['city'],100),'region'=>trim((string)($p['region']??''))===''?'':label($p['region'],100),'segment'=>trim((string)($p['segment']??''))===''?'':label($p['segment'],80),'billing'=>['kind'=>'prepaid','day'=>10],'created_at'=>time(),'self_service'=>false];finApplyPricingPolicy($d);return ['id'=>$i];}
+if($a==='company_create'){
+ if($u['role']!=='admin')fail('Somente administrador.',403);
+ $i=id();$price=finMoney($p['monthly_price']??'0');$day=filter_var($p['monthly_day']??10,FILTER_VALIDATE_INT);if($day===false||$day<1||$day>31)fail('Vencimento de 1 a 31.');
+ $d['companies'][$i]=['id'=>$i,'name'=>label($p['name']??null),'active'=>true,'city'=>trim((string)($p['city']??''))===''?'':label($p['city'],100),'region'=>trim((string)($p['region']??''))===''?'':label($p['region'],100),'segment'=>trim((string)($p['segment']??''))===''?'':label($p['segment'],80),'billing'=>['kind'=>'exempt','day'=>10],'created_at'=>time(),'self_service'=>false];
+ $d['sales']['@admin']??=['prices'=>[],'invoices'=>[],'expenses'=>[]];$d['sales']['@admin']['prices'][$i]=['cents'=>$price,'day'=>$day];
+ return ['id'=>$i];
+}
+if($a==='subscriber_create'){
+ if($u['role']!=='admin')fail('Somente administrador.',403);
+ $e=email($p['email']??null);foreach($d['users'] as $x)if($x['email']===$e)fail('E-mail já usado.',409);
+ $pass=$p['password']??null;if($pass!==($p['password_confirm']??null))fail('As senhas não conferem.');
+ $c=id();$uid=id();$hash=password($pass);
+ $d['companies'][$c]=['id'=>$c,'name'=>label($p['name']??null),'active'=>true,'city'=>label($p['city']??null,100),'region'=>label($p['region']??null,100),'segment'=>'','billing'=>['kind'=>'prepaid','day'=>10],'self_service'=>true,'created_at'=>time()];
+ $d['users'][$uid]=['id'=>$uid,'email'=>$e,'password'=>$hash,'role'=>'client','company'=>$c,'active'=>true];return ['id'=>$c,'user_id'=>$uid];
+}
 $c=company($d,$u,(string)($p['company']??''));$i=(string)($p['id']??'');
 switch($a){
 case 'company_display':$d['companies'][$c]['display']=parseDisplay($p);break;

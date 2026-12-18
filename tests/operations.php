@@ -132,21 +132,24 @@ check(finEnsureCompany($exempt,'x')===0&&finEstimate(finPlan($exempt['companies'
 check(screenBilling($exempt,$exempt['devices']['x4'])['allowed'],'Isenta never blocks an extra');
 echo "Isenção explícita de empresa própria: cobrança zero e reprodução liberada.\n";
 
-$policy=['companies'=>[
+$policy=['billing_settings'=>['pricing_policy_325'=>true,'owner_company'=>'own'],'companies'=>[
  'client-before'=>['name'=>'Cliente anterior','active'=>true,'self_service'=>true,'billing'=>['cents'=>2990,'day'=>10]],
  'own'=>['name'=>'Bigao','active'=>true,'billing'=>['cents'=>2990,'day'=>10]],
  'client-after'=>['name'=>'Cliente posterior','active'=>true,'billing'=>['kind'=>'custom','cents'=>2990,'day'=>10]]
 ],'devices'=>[],'invoices'=>[
  'paid'=>['company'=>'own','total'=>8970,'paid_on'=>'2026-12-01'],
- 'unpaid'=>['company'=>'client-after','total'=>8970,'paid_on'=>null]
+ 'unpaid'=>['company'=>'client-after','total'=>8970,'paid_on'=>null,'kind'=>'screen'],
+ 'client-unpaid'=>['company'=>'client-before','total'=>500,'paid_on'=>null,'kind'=>'screen']
 ]];
 foreach(['client-before','own','client-after'] as $c)for($i=0;$i<3;$i++)$policy['devices'][$c.$i]=['id'=>$c.$i,'company'=>$c,'name'=>'TV '.$i,'enabled'=>true];
 finApplyPricingPolicy($policy);
-check($policy['billing_settings']['owner_company']==='own','First ADM-created company only');
+check(!isset($policy['billing_settings']['owner_company'])&&$policy['billing_settings']['pricing_policy_327'],'Previous first-company policy replaced');
 check(exemptPlan($policy['companies']['own'])&&finEstimate(finPlan($policy['companies']['own']),3)===0,'ADM no charge');
-check(standardPlan($policy['companies']['client-before'])&&standardPlan($policy['companies']['client-after']),'All other clients on fixed rate');
-check(finEstimate(finPlan($policy['companies']['client-after']),3)===500,'3 TVs = R$5');
+check(standardPlan($policy['companies']['client-before'])&&exemptPlan($policy['companies']['client-after']),'Only independent users pay extras; all ADM companies exempt');
+check(finEstimate(finPlan($policy['companies']['client-before']),3)===500,'Independent user 3 TVs = R$5');
+check(finEstimate(finPlan($policy['companies']['client-after']),3)===0&&screenBilling($policy,$policy['devices']['client-after2'])['allowed'],'Second ADM company free, including third TV');
+check(empty($policy['invoices']['client-unpaid']['voided_at']),'Independent screen invoice preserved');
 check($policy['invoices']['paid']['total']===8970&&empty($policy['invoices']['paid']['voided_at']),'Paid history intact');
 check(!empty($policy['invoices']['unpaid']['voided_at']),'Obsolete unpaid invoice voided');
-finApplyPricingPolicy($policy);check($policy['billing_settings']['owner_company']==='own','Policy idempotent');
-echo "Política: primeira empresa do ADM isenta, demais 2 TVs grátis + R$ 5 por extra.\n";
+$stable=$policy;finApplyPricingPolicy($policy);check($policy===$stable,'Policy idempotent');
+echo "Política: todas as empresas do ADM isentas; usuários independentes 2 grátis + R$ 5 por extra.\n";

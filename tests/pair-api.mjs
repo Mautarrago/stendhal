@@ -11,10 +11,10 @@ async function req(a,p=null,expected=200,admin=true){
 }
 csrf=(await req('status')).csrf;
 await req('setup',{key,email:'admin@example.invalid',password:pass});
-const owner=(await req('company_create',{name:'Minha empresa ADM'})).id;
+const owner=(await req('company_create',{name:'Minha empresa ADM',monthly_price:'19,90',monthly_day:15})).id;
 for(let i=0;i<3;i++){const player=await req('register',{},200,false);await req('pair',{company:owner,name:'TV propria '+i,code:player.code});assert.equal((await req('sync',{token:player.token},200,false)).enabled,true);}
 const ownPlan=(await req('dashboard',{company:owner})).billing;assert.equal(ownPlan.kind,'exempt');assert.equal(ownPlan.count,3);assert.equal(ownPlan.estimate,0);assert.equal(ownPlan.pending_total,0);
-const company=(await req('company_create',{name:'Bigao',city:'Uruguaiana',region:'Rio Grande do Sul'})).id;
+const company=(await req('company_create',{name:'Bigao',city:'Uruguaiana',region:'Rio Grande do Sul',monthly_price:'45,00',monthly_day:10})).id;
 const original=await req('register',{},200,false);
 const tv=(await req('pair',{company,name:'TV Bigao',code:original.code})).id;
 await req('device_update',{company,id:tv,name:'TV Bigao editada',city:'Uruguaiana',state_region:'Rio Grande do Sul',orientation:'horizontal',mute:false,enabled:true});
@@ -40,12 +40,16 @@ const second=await req('register',{},200,false);
 const secondId=(await req('pair',{company,name:'TV teste 2',code:second.code})).id;
 const third=await req('register',{},200,false);
 const thirdId=(await req('pair',{company,name:'TV teste 3',code:third.code})).id;
-const other=(await req('company_create',{name:'Outra empresa'})).id;
+const other=(await req('subscriber_create',{name:'Outra empresa',city:'Uruguaiana',region:'Rio Grande do Sul',email:'revendedor@example.invalid',password:pass,password_confirm:pass})).id;
+assert.equal((await req('status')).user.role,'admin');
+await req('subscriber_create',{name:'Duplicado',city:'Uruguaiana',region:'Rio Grande do Sul',email:'revendedor@example.invalid',password:pass,password_confirm:pass},409);
 const remove={company,id:thirdId};
 let state=await req('dashboard',{company});
 assert.equal(state.billing.count,3);
-assert.equal(state.billing.estimate,500);
-assert.ok(state.billing.pending.some(i=>i.device===thirdId));
+assert.equal(state.billing.kind,'exempt');
+assert.equal(state.billing.estimate,0);
+assert.equal(state.billing.pending_total,0);
+assert.equal((await req('sync',{token:third.token},200,false)).enabled,true);
 await req('device_delete',{...remove,company:other},404);
 const group=(await req('group_save',{company,name:'Grupo de teste',group_mode:'mirror',members:[secondId,thirdId]})).id;
 await req('device_delete',remove,400);
@@ -107,18 +111,21 @@ console.log('API: lixeira sem senha, exclusão definitiva protegida, empresa iso
 const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const month=date.slice(0,7);
 const adminScope={scope:'admin'},bigScope={scope:'company',company};
-await req('sales_price',{...adminScope,id:owner,price:'99,00',day:10},404);
-await req('sales_price',{...adminScope,id:company,price:'45,00',day:10});
+await req('sales_price',{...adminScope,id:other,price:'99,00',day:10},404);
 await req('sales_price',{...bigScope,id:tv,price:'30,00',day:10});
 let adminSales=await req('sales_summary',{...adminScope,month});
 let bigSales=await req('sales_summary',{...bigScope,month});
-assert.equal(adminSales.totals.billed,4500);assert.equal(bigSales.totals.billed,3000);
+assert.equal(adminSales.totals.billed,6490);assert.equal(bigSales.totals.billed,3000);
+assert.equal(adminSales.targets.find(t=>t.id===owner).cents,1990);
+assert.equal(adminSales.targets.find(t=>t.id===company).cents,4500);
 assert.equal((await req('dashboard',{company})).billing.estimate,0);
-assert.ok(!adminSales.targets.some(t=>t.id===owner));
-await req('sales_pay',{...adminScope,id:adminSales.invoices[0].id,date});
+assert.ok(adminSales.targets.some(t=>t.id===owner));
+assert.ok(!adminSales.targets.some(t=>t.id===other));
+const bigInvoice=adminSales.invoices.find(i=>i.target===company);
+await req('sales_pay',{...adminScope,id:bigInvoice.id,date});
 await req('sales_expense',{...adminScope,name:'Manutenção',amount:'5,00',date});
 adminSales=await req('sales_summary',{...adminScope,month});assert.equal(adminSales.totals.balance,4000);
-await req('sales_pay',{...bigScope,id:adminSales.invoices[0].id,date},404);
+await req('sales_pay',{...bigScope,id:bigInvoice.id,date},404);
 const otherTvs=[];
 for(let i=0;i<3;i++){
  const p=await req('register',{},200,false);
@@ -127,7 +134,13 @@ for(let i=0;i<3;i++){
  await req('sales_price',{scope:'company',company:other,id,price:'30,00',day:10});
 }
 const otherPlan=(await req('dashboard',{company:other})).billing;
+assert.equal(otherPlan.kind,'prepaid');
 assert.equal(otherPlan.estimate,500);
+const globalFinance=await req('finance',{month});
+assert.deepEqual(globalFinance.companies.map(c=>c.id),[other]);
+assert.equal(globalFinance.totals.billed,500);
+await req('finance_plan',{company,kind:'prepaid',day:10},400);
+await req('finance_plan',{company:other,kind:'exempt',day:10},400);
 await req('finance_paid',{id:otherPlan.pending.find(i=>i.kind==='screen').id,date});
 const otherScope={scope:'company',company:other};
 let otherSales=await req('sales_summary',{...otherScope,month});
@@ -152,3 +165,17 @@ await req('sales_summary',{...otherScope,month},403);
 await req('sales_price',{...bigScope,id:otherTvs[0],price:'99,00',day:10},404);
 bigSales=await req('sales_summary',{...bigScope,month});assert.equal(bigSales.totals.billed,3000);
 console.log('Revenda: controle do ADM separado, preço por TV, custo de R$5, recebimentos, despesas, margem e isolamento das empresas OK.');
+
+await req('logout',{});csrf=(await req('status')).csrf;
+await req('login',{email:'revendedor@example.invalid',password:pass});
+assert.equal((await req('status')).user.company,other);
+assert.equal((await req('dashboard',{company:other})).billing.kind,'prepaid');
+await req('subscriber_create',{name:'Ataque',city:'X',region:'Y',email:'x@example.invalid',password:pass,password_confirm:pass},403);
+await req('logout',{});csrf=(await req('status')).csrf;
+await req('signup',{name:'Cadastro público',city:'Uruguaiana',region:'RS',email:'publico@example.invalid',password:pass,password_confirm:pass});
+const publicCompany=(await req('status')).user.company;
+assert.equal((await req('dashboard',{company:publicCompany})).billing.kind,'prepaid');
+const publicTv=[];
+for(let i=0;i<3;i++){const p=await req('register',{},200,false);const r=await req('pair',{company:publicCompany,name:'TV pública '+i,code:p.code,...(i===2?{accept_extra:'1'}:{})});publicTv.push(r.id);}
+assert.equal((await req('dashboard',{company:publicCompany})).billing.estimate,500);
+console.log('Cadastro independente pelo ADM e público: mesma regra de R$5. Empresas próprias: sem cobrança e mensalidades individuais.');
