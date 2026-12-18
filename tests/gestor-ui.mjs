@@ -22,18 +22,18 @@ try{
  assert.notEqual(await page.locator('.brand-symbol').evaluate(e=>getComputedStyle(e).animationName),'none');
  await page.locator('#homeSearch').fill('Bigao');assert.equal(await page.locator('#homeCompanyList .company-title').count(),1);
  await openCompany();assert.equal(await page.locator('.local-actions .local-tile').count(),2);assert.equal(await page.locator('.tabs').count(),0);await arts('#app');
- await tab('midias');await page.getByRole('heading',{name:'Mídias enviadas',exact:false}).waitFor();await noOverflow();await page.getByRole('button',{name:'‹ Bigao',exact:true}).click();
+ await tab('midias');await page.getByRole('heading',{name:'Mídias enviadas',exact:false}).waitFor();await noOverflow();await page.getByRole('button',{name:'Bigao',exact:true}).click();
  await tab('tvs');await page.locator('.tv-list-card').first().waitFor();await noOverflow();
  await page.locator('.pair-panel summary').click();await page.getByLabel('Código da TV').waitFor();
  await page.locator('.tv-list-card').first().click();await page.locator('.tv-detail-status').waitFor();await noOverflow();
  await page.locator('.display-settings summary').click();assert.equal(await page.locator('.display-profile .mode-illustration').count(),3);
  assert.equal(await page.locator('form[data-form=device_playlist]').count(),1);
- await page.getByRole('button',{name:'‹ Televisões',exact:true}).click();await tab('shared');
+ await page.getByRole('button',{name:'Televisões',exact:true}).click();await tab('shared');
  await page.locator('#playlist').waitFor();assert.ok(await page.locator('#playlist').innerText().then(t=>t.includes('Oferta almoço')));await noOverflow();
- await page.getByRole('button',{name:'‹ Televisões',exact:true}).click();await page.getByRole('button',{name:'‹ Bigao',exact:true}).click();await home();
+ await page.getByRole('button',{name:'Televisões',exact:true}).click();await page.getByRole('button',{name:'Bigao',exact:true}).click();await home();
  await page.locator('.home-stat[data-id=central]').click();await page.getByText('Bigao · TV Sala',{exact:true}).waitFor();await ready();await noOverflow();
  await page.getByRole('button',{name:'Reconectar',exact:true}).first().click();await page.locator('#actionDialog[open]').waitFor();await arts('#actionDialog');await page.locator('#actionDialog').getByRole('button',{name:'Cancelar',exact:true}).click();
- await page.getByRole('button',{name:'Abrir televisão',exact:true}).first().click();await page.locator('.tv-detail-status').waitFor();await page.getByRole('button',{name:'‹ Televisões',exact:true}).click();await page.getByRole('button',{name:'‹ Bigao',exact:true}).click();await home();
+ await page.getByRole('button',{name:'Abrir televisão',exact:true}).first().click();await page.locator('.tv-detail-status').waitFor();await page.getByRole('button',{name:'Televisões',exact:true}).click();await page.getByRole('button',{name:'Bigao',exact:true}).click();await home();
  await page.locator('.home-stat[data-id=finance]').first().click();await page.getByRole('heading',{name:'Mensalidade por televisão'}).waitFor();await ready();await arts('#app');await noOverflow();await periodFits();
  assert.equal(await page.locator('.finance-metric img.art').evaluateAll(es=>new Set(es.map(e=>e.getAttribute('src'))).size),6);
  await home();
@@ -42,7 +42,7 @@ try{
  await page.getByRole('button',{name:'Configurações',exact:false}).first().click();await home();
  // Test QR-link handoff: company is explicitly selected before submitting.
  await page.goto(root+'/?pair=12345678');await page.locator('#gestorHome').waitFor();await page.getByText('QR Code recebido').waitFor();await page.locator('#homeCompanyList .company-title').filter({hasText:'Bigao'}).click();await page.getByLabel('Código da TV').waitFor();assert.equal(await page.getByLabel('Código da TV').inputValue(),'12345678');
- await page.getByRole('button',{name:'‹ Bigao',exact:true}).click();await home();await page.getByRole('button',{name:'Cancelar pareamento'}).click();
+ await page.getByRole('button',{name:'Bigao',exact:true}).click();await home();await page.getByRole('button',{name:'Cancelar pareamento'}).click();
  await page.setViewportSize({width:320,height:780});await noOverflow();await arts('#gestorHome');await page.locator('.home-stat[data-id=finance]').first().click();await ready();await periodFits();await noOverflow();await home();
  await page.setViewportSize({width:1280,height:900});await noOverflow();await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.brand-symbol').evaluate(e=>getComputedStyle(e).animationName),'none');
  assert.deepEqual(errors,[],'Unexpected browser JS errors');
