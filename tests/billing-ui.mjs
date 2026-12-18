@@ -12,7 +12,7 @@ const sync=async v=>{const r=await fetch(root+'/api.php?a=sync',{method:'POST',h
 let manifests=await Promise.all(tvs.map(sync));assert.ok(manifests[0].enabled&&manifests[1].enabled);assert.equal(manifests[2].reason,'billing');assert.equal(manifests[3].reason,'billing');
 let before=await client('dashboard',{company});assert.equal(before.billing.estimate,1000);assert.equal(before.billing.pending_total,1000);assert.equal(before.billing.pending.length,2);assert.ok(before.billing.pending.every(i=>i.total===500));
 await client('finance_paid_batch',{company,ids:before.billing.pending.map(x=>x.id),date:new Date().toISOString().slice(0,10)},403);
-await client('device_display',{company,id:tvs[0].id,mode:'full'});
+await client('device_display',{company,id:tvs[0].id,mode:'full',interval_minutes:10,duration:5});
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
 try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});

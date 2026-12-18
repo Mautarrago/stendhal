@@ -23,7 +23,11 @@ function finEstimate(array $plan,int $count): int {return max(0,$count-$plan['in
 function finScreenInvoiceOpen(array $i): bool{return ($i['kind']??'')==='screen'&&empty($i['paid_on'])&&empty($i['voided_at']);}
 function finEnsureCompany(array &$d,string $c,?int $now=null): int {
  $now??=time();$company=$d['companies'][$c]??[];if(!$company)return 0;
- $ids=companyScreenIds($d,$c);$free=standardFreeIds($d,$c);
+ $ids=companyScreenIds($d,$c);
+ // Adopt the free plan for existing unpriced companies without disrupting a
+ // legacy company already using three or more TVs or an explicit contract.
+ if(!isset($company['billing'])&&count($ids)<=2){$d['companies'][$c]['billing']=['kind'=>'prepaid','day'=>10];$company=$d['companies'][$c];}
+ $free=standardFreeIds($d,$c);
  $paidPlan=standardPlan($company)&&!empty($company['active']);
  $extra=$paidPlan?array_values(array_diff($ids,$free)):[];
  $pending=[];$made=0;
@@ -98,7 +102,7 @@ function finAction(array &$d,array $u,string $action,array $p): array {
         case 'finance_free_screens':
             if(!isset($d['companies'][$c])||!standardPlan($d['companies'][$c]))fail('Plano incompatível.');
             $ids=$p['ids']??null;$all=companyScreenIds($d,$c);
-            if(!is_array($ids)||count($ids)!==min(2,count($all))||count(array_unique($ids))!==count($ids)||array_diff($ids,$all))fail('Selecione as duas TVs gratuitas.');
+            if(!is_array($ids)||count($ids)!==min(2,count($all))||array_filter($ids,fn($id)=>!is_string($id))||count(array_unique($ids))!==count($ids)||array_diff($ids,$all))fail('Selecione as duas TVs gratuitas.');
             $d['companies'][$c]['billing']['free_ids']=array_values($ids);finEnsureCompany($d,$c);break;
         case 'finance_payment_settings':
             $key=trim((string)($p['pix_key']??''));$name=trim((string)($p['pix_name']??''));if(strlen($key)>140||strlen($name)>100)fail('Dados Pix muito longos.');
@@ -120,7 +124,7 @@ function finAction(array &$d,array $u,string $action,array $p): array {
         case 'finance_paid_batch':
             if(!isset($d['companies'][$c]))fail('Empresa não encontrada.');
             $ids=$p['ids']??[];$date=finDate($p['date']??null);
-            if(!is_array($ids)||!$ids||count($ids)>100||count(array_unique($ids))!==count($ids))fail('Seleção inválida.');
+            if(!is_array($ids)||!$ids||count($ids)>100||array_filter($ids,fn($id)=>!is_string($id))||count(array_unique($ids))!==count($ids))fail('Seleção inválida.');
             foreach($ids as $x){$i=$d['invoices'][$x]??null;if(!$i||$i['company']!==$c||!finScreenInvoiceOpen($i))fail('Cobrança inválida ou já recebida.',409);}
             foreach($ids as $x)finPayInvoice($d,$u,$x,$date);
             break;

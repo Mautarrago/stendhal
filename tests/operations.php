@@ -70,3 +70,9 @@ $thirdOld=$ids[0];finAction($d,$actor,'finance_unpay',['id'=>$thirdOld]);
 check(!screenBilling($d,$d['devices']['third'],time())['allowed'],'Reversal locks only this extra');
 check(screenBilling($d,$d['devices']['fourth'],time())['allowed'],'Other paid screen unaffected');
 echo "Prepaid screen billing, expiry, free rights and payment regression checks passed\n";
+
+$legacy=['companies'=>['small'=>['name'=>'Sem preço','active'=>true],'large'=>['name'=>'Já usa 3','active'=>true],'custom'=>['name'=>'Contrato','active'=>true,'billing'=>['cents'=>1200,'day'=>15]]],'devices'=>['a'=>['company'=>'small'],'b'=>['company'=>'large'],'c'=>['company'=>'large'],'d'=>['company'=>'large']]];
+finEnsureAll($legacy);
+check(standardPlan($legacy['companies']['small']),'Plano grátis adotado para empresa sem cobrança com até duas TVs');
+check(!standardPlan($legacy['companies']['large']),'Não bloqueia legado com mais de duas TVs sem escolha');
+check(finPlan($legacy['companies']['custom'])['cents']===1200,'Preserva contrato explícito');
