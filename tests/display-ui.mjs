@@ -71,7 +71,11 @@ try{
  await req('group_remove',{company,id:group.id,confirm_password:'Example-test-password-only-123'});
  await req('company_display',{company,...profile('complete')});
  await req('device_update',{company,id:members[0],name:'Painel 1',city:'Uruguaiana',state_region:'RS',orientation:'horizontal',fit:'cover',enabled:true,mute:true});
- const preview=await admin.context().newPage();await preview.setViewportSize({width:390,height:844});await preview.goto(root+'/preview.php?id='+members[0]);
+ const preview=admin;await preview.setViewportSize({width:390,height:844});const now=(await synced())[0];
+ await req('heartbeat',{token:tvs[0].token,report:{kind:'playing',entry:now.entries[0].id},player_version:'3.2.3'},{admin:false});
+ await preview.goto(root+'/preview.php?id='+members[0]);
+ await preview.waitForFunction(()=>document.querySelector('#screen img')?.naturalWidth>0);
+ assert.equal(await preview.locator('#screen img').evaluate(img=>getComputedStyle(img).objectFit),'contain');
  await preview.waitForFunction(()=>document.querySelector('#stage').getBoundingClientRect().width>100);
  const measure=()=>preview.evaluate(()=>{const a=document.querySelector('#stage').getBoundingClientRect(),b=document.querySelector('#preview-status').getBoundingClientRect();return {ratio:a.width/a.height,top:a.top,header:b.bottom,left:a.left,right:a.right,bottom:a.bottom,w:innerWidth,h:innerHeight};});
  let bounds=await measure();assert.ok(Math.abs(bounds.ratio-16/9)<.01);assert.ok(bounds.top>=bounds.header&&bounds.left>=0&&bounds.right<=bounds.w&&bounds.bottom<=bounds.h);
