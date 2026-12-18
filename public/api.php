@@ -103,12 +103,7 @@ if($a==='subscriber_create'){
  $d['users'][$uid]=['id'=>$uid,'email'=>$e,'password'=>$hash,'role'=>'client','company'=>$c,'active'=>true];return ['id'=>$c,'user_id'=>$uid];
 }
 $c=company($d,$u,(string)($p['company']??''));$i=(string)($p['id']??'');
-if($a==='screen_due'){
- if(empty($d['companies'][$c]['self_service']))fail('Plano incompatível.');
- $day=filter_var($p['day']??null,FILTER_VALIDATE_INT);if(!in_array($day,[5,10,15],true))fail('Escolha dia 5, 10 ou 15.');
- if($day!==finPlan($d['companies'][$c])['day'])foreach($d['invoices']??[] as $x)if($x['company']===$c&&($x['kind']??'')==='screen'&&(!empty($x['paid_on'])||!empty($x['pix']['key'])))fail('Vencimento fixado após o primeiro Pix.');
- $d['companies'][$c]['billing']['day']=$day;return ['ok'=>true];
-}
+if($a==='screen_due'){screenDueSelect($d,$c,$p['day']??null);return ['ok'=>true];}
 switch($a){
 case 'company_display':$d['companies'][$c]['display']=parseDisplay($p);break;
 case 'device_playlist':
@@ -124,7 +119,7 @@ case 'company_update':if($u['role']!=='admin')fail('Somente administrador.',403)
 case 'company_toggle':if($u['role']!=='admin')fail('Somente administrador.',403);$d['companies'][$c]['active']=(bool)($p['enabled']??false);break;
 case 'user_create':fail('Cadastre usuários independentes pelo painel inicial.',403);
 case 'user_toggle':if($u['role']!=='admin'||($d['users'][$i]['company']??null)!==$c)fail('Não autorizado.',403);$d['users'][$i]['active']=(bool)$p['enabled'];break;
-case 'pair':finEnsureCompany($d,$c);if($u['role']!=='admin'&&standardPlan($d['companies'][$c])&&finCount($d,$c)>=2&&($p['accept_extra']??'')!=='1')fail('Confirme o plano de R$ 5 por 30 dias para a tela extra.');$code=(string)($p['code']??'');$found=null;foreach($d['devices'] as $k=>$v)if(!$v['company']&&$v['expires']>=time()&&$v['code']===$code)$found=$k;if(!$found)fail('Código inválido ou expirado.');$d['devices'][$found]['company']=$c;$d['devices'][$found]['code']=null;$d['devices'][$found]['name']=label($p['name']??null);$d['devices'][$found]['city']=($d['companies'][$c]['city']??'')?:'Uruguaiana';$d['devices'][$found]['state_region']=($d['companies'][$c]['region']??'')?:'Rio Grande do Sul';$d['devices'][$found]['paired_at']=time();finEnsureCompany($d,$c);return ['ok'=>true,'id'=>$found];
+case 'pair':finEnsureCompany($d,$c);if($u['role']!=='admin'&&standardPlan($d['companies'][$c])&&finCount($d,$c)>=2&&($p['accept_extra']??'')!=='1')fail('Confirme o plano de R$ 5 por mês para a tela extra.');if(standardPlan($d['companies'][$c])&&finCount($d,$c)>=2&&isset($p['due_day']))screenDueSelect($d,$c,$p['due_day']);$code=(string)($p['code']??'');$found=null;foreach($d['devices'] as $k=>$v)if(!$v['company']&&$v['expires']>=time()&&$v['code']===$code)$found=$k;if(!$found)fail('Código inválido ou expirado.');$d['devices'][$found]['company']=$c;$d['devices'][$found]['code']=null;$d['devices'][$found]['name']=label($p['name']??null);$d['devices'][$found]['city']=($d['companies'][$c]['city']??'')?:'Uruguaiana';$d['devices'][$found]['state_region']=($d['companies'][$c]['region']??'')?:'Rio Grande do Sul';$d['devices'][$found]['paired_at']=time();finEnsureCompany($d,$c);return ['ok'=>true,'id'=>$found];
 case 'device_repair':
  if(($p['confirm_replace']??'')!=='1')fail('Confirme a substituição do aparelho.');
  return replaceDevicePair($d,$c,$i,$p['code']??null,$u['id']);

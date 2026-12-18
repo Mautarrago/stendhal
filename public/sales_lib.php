@@ -40,8 +40,8 @@ function salesGenerate(array &$ledger,array $targets,string $month): void {
    $ledger['prices'][$id]['start_month']=$start;
   }
   // Generate continuously from the configured start, without inventing older charges.
-  $cursor=new DateTimeImmutable($start.'-01');
-  for($n=0;$n<120&&($m=$cursor->format('Y-m'))<=$month;$n++,$cursor=$cursor->modify('+1 month')){
+  $cursor=new DateTimeImmutable($start.'-01');$next=(new DateTimeImmutable($month.'-01'))->modify('+1 month')->format('Y-m');$limit=salesDue($next,(int)$price['day'])<=date('Y-m-d',strtotime('+7 days'))?$next:$month;
+  for($n=0;$n<120&&($m=$cursor->format('Y-m'))<=$limit;$n++,$cursor=$cursor->modify('+1 month')){
    $key=$m.':'.$id;
    if(isset($ledger['invoices'][$key]))continue;
    $due=salesDue($m,(int)$price['day']);
@@ -65,7 +65,7 @@ function salesTargetStatus(array $ledger,string $id,int $now): array {
  if($i){$until=salesDeadline($due);$status=$now>=$until?'blocked':($due<$today?'overdue':($due<=date('Y-m-d',strtotime('+7 days',$now))?'upcoming':'current'));}
  else{
   $price=$ledger['prices'][$id]??[];$until=null;$status='current';
-  if(($price['cents']??0)>0){$next=(new DateTimeImmutable(date('Y-m-01',$now)))->modify('+1 month')->format('Y-m');$due=salesDue($next,(int)$price['day']);$until=salesDeadline($due);if($due<=date('Y-m-d',strtotime('+7 days',$now)))$status='upcoming';}
+  if(($price['cents']??0)>0){$last=date('Y-m',$now);foreach($ledger['invoices']??[] as $old)if($old['target']===$id&&!empty($old['paid_on'])&&empty($old['voided_at'])&&$old['month']>$last)$last=$old['month'];$next=(new DateTimeImmutable($last.'-01'))->modify('+1 month')->format('Y-m');$due=salesDue($next,(int)$price['day']);$until=salesDeadline($due);if($due<=date('Y-m-d',strtotime('+7 days',$now)))$status='upcoming';}
  }
  return ['status'=>$status,'due'=>$due,'until'=>$until,'invoice'=>$i,'outstanding'=>array_sum(array_column($open,'total'))];
 }

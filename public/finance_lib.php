@@ -18,6 +18,12 @@ function finPlan(array $c): array {
  $standard=standardPlan($c);$exempt=exemptPlan($c);
  return ['kind'=>$exempt?'exempt':($standard?'prepaid':'custom'),'included'=>$standard?2:0,'cents'=>$exempt?0:($standard?500:(int)($c['billing']['cents']??0)),'day'=>$standard?(in_array((int)($c['billing']['day']??10),[5,10,15],true)?(int)$c['billing']['day']:10):(int)($c['billing']['day']??10)];
 }
+function screenDueSelect(array &$d,string $c,mixed $raw): void {
+ if(empty($d['companies'][$c]['self_service']))fail('Plano incompatível.');
+ $day=filter_var($raw,FILTER_VALIDATE_INT);if(!in_array($day,[5,10,15],true))fail('Escolha dia 5, 10 ou 15.');
+ if($day!==finPlan($d['companies'][$c])['day'])foreach($d['invoices']??[] as $x)if($x['company']===$c&&($x['kind']??'')==='screen'&&(!empty($x['paid_on'])||!empty($x['pix']['key'])))fail('Vencimento fixado após o primeiro Pix.');
+ $d['companies'][$c]['billing']['day']=$day;
+}
 function finCount(array $d,string $company): int {return count(companyScreenIds($d,$company));}
 function finEstimate(array $plan,int $count): int {return max(0,$count-$plan['included'])*$plan['cents'];}
 function finScreenInvoiceOpen(array $i): bool{return ($i['kind']??'')==='screen'&&empty($i['paid_on'])&&empty($i['voided_at']);}
@@ -54,7 +60,7 @@ function finEnsureCompany(array &$d,string $c,?int $now=null): int {
  }
  foreach($extra as $device){
   if(isset($pending[$device]))continue;
-  $paid=screenPaidUntil($d,$c,$device);if($paid>$now+259200)continue;
+  $paid=screenPaidUntil($d,$c,$device);if($paid>$now+(!empty($company['self_service'])?604800:259200))continue;
   $id='screen:'.id();$due=$paid?:$now;$fixed=!empty($company['self_service']);$dueDate=date('Y-m-d',$fixed&&$paid?$paid-1:$due);
   $d['invoices'][$id]=['id'=>$id,'kind'=>'screen','company'=>$c,'device'=>$device,'device_name'=>$d['devices'][$device]['name']??'TV','name'=>$company['name'],'month'=>substr($dueDate,0,7),'count'=>1,'unit'=>500,'total'=>500,'due'=>$dueDate,'due_at'=>$due,'paid_on'=>null,'created_at'=>$now,'created_by'=>'system'];
   $made++;

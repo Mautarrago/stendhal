@@ -82,5 +82,22 @@ try{
  await sensitive.locator('[name=confirm_password]').fill('MidiaTest-123456789');
  await sensitive.getByRole('button',{name:'Confirmar',exact:true}).click();
  await archived.waitFor({state:'hidden'});
+ const userPage=await browser.newPage({viewport:{width:390,height:844}});
+ await userPage.goto(root+'/');
+ await userPage.locator('form[data-form=login] [name=email]').fill('revendedor@example.invalid');
+ await userPage.locator('form[data-form=login] [name=password]').fill('MidiaTest-123456789');
+ await userPage.locator('form[data-form=login] button').click();
+ await userPage.getByRole('heading',{name:'Mensalidades das TVs extras',exact:true}).waitFor();
+ await userPage.getByRole('button',{name:/Meus clientes Empresas/}).click();
+ await userPage.getByRole('heading',{name:'Empresas e vencimentos',exact:true}).waitFor();
+ const client=userPage.locator('.sales-price').filter({hasText:'Cliente da revenda'});
+ await client.waitFor();
+ assert.match(await client.innerText(),/30,00/);
+ await client.locator('summary').click();
+ assert.ok(await client.locator('form[data-form=sales_customer_assign] input[type=checkbox]:checked').count());
+ assert.ok(await userPage.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2));
+ await userPage.getByRole('button',{name:/Empresas bloqueadas/}).click();
+ await userPage.getByText('Nenhuma empresa neste filtro.',{exact:true}).waitFor();
+ await userPage.close();
  console.log('UI móvel: Não/Sim, recuperação sem senha e exclusão definitiva protegida OK.');
 }finally{await browser.close();}
