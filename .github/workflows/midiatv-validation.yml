@@ -1,7 +1,7 @@
 name: MídiaTV - validação beta
 on:
   push:
-    branches: [midiatv-v2.6-beta-validacao]
+    branches: [midiatv-v2.6-beta-validacao, midiatv-v2.7-gestor-validacao]
 permissions:
   contents: read
 jobs:
@@ -20,3 +20,5 @@ jobs:
           trap 'docker rm -f midiatv-test || true' EXIT
           for i in $(seq 1 20); do if curl -fsS http://127.0.0.1:8080/api.php?a=status >/dev/null; then break; fi; sleep 1; done
           node tests/http.mjs
+          npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.52.0
+          node tests/gestor-ui.mjs
