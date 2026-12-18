@@ -1,0 +1,16 @@
+name: MídiaTV - validação beta
+on:
+  push:
+    branches: [midiatv-v2.6-beta-validacao]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: JavaScript syntax
+        run: for f in public/*.js; do node --check "$f" || exit 1; done
+      - name: PHP syntax and regression in deployment image
+        run: docker build -t midiatv-validation .
