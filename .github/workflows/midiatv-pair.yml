@@ -1,7 +1,7 @@
-name: MídiaTV 3.2.5 — validar pareamento e exclusão
+name: MídiaTV 3.2.6 — validar gestor, revenda e exclusão
 on:
   push:
-    branches: [midiatv-v3.2.4-pareamento-validacao, midiatv-v3.2.5-exclusao-validacao]
+    branches: [midiatv-v3.2.4-pareamento-validacao, midiatv-v3.2.5-exclusao-validacao, midiatv-v3.2.6-revenda-validacao]
   workflow_dispatch:
 permissions:
   contents: read

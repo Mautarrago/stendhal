@@ -13,7 +13,15 @@ try{
  await page.locator('form[data-form=login] [name=email]').fill('admin@example.invalid');
  await page.locator('form[data-form=login] [name=password]').fill('MidiaTest-123456789');
  await page.locator('form[data-form=login] button').click();
+ await page.getByRole('button',{name:/Minha revenda/}).click();
+ await page.getByRole('heading',{name:'Minha revenda',exact:true}).waitFor();
+ assert.match(await page.locator('.sales-price').filter({hasText:'Bigao'}).textContent(),/45,00/);
+ await page.locator('[data-action=global][data-id=inicio]').click();
  await page.locator('#homeCompanyList button.company-title').filter({hasText:'Bigao'}).click();
+ await page.locator('[data-action=tab][data-id=company_sales]').click();
+ await page.getByRole('heading',{name:'Financeiro da empresa',exact:true}).waitFor();
+ assert.match(await page.locator('.sales-price').filter({hasText:'TV Bigao editada'}).textContent(),/30,00/);
+ await page.locator('[data-action=tab][data-id=visao]').first().click();
  await page.locator('[data-action=tab][data-id=tvs], [data-action=local][data-id=tvs], .local-tile[data-id=tvs]').first().click();
  await page.locator('.pair-panel summary').click();
  await page.locator('form[data-form=pair] [data-scan-code]').click();

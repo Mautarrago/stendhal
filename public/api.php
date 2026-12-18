@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/lib.php';
 require __DIR__.'/finance_lib.php';
+require __DIR__.'/sales_lib.php';
 header('X-Content-Type-Options: nosniff');
 try {
 $a=$_GET['a']??''; $method=$_SERVER['REQUEST_METHOD']; $p=$method==='POST'?input():[];
@@ -39,6 +40,10 @@ if($a==='login'){
  $u=db(function(&$d)use($p,$ip){if(!rate($d,'login'.$ip,12,900))return null;$e=strtolower(trim((string)($p['email']??'')));foreach($d['users'] as $u)if($u['email']===$e&&$u['active']&&password_verify((string)($p['password']??''),$u['password'])&&($u['role']==='admin'||($d['companies'][$u['company']]['active']??false)))return $u;return null;},true);if(!$u)fail('Credenciais inválidas ou limite de tentativas.',401);session_regenerate_id(true);$_SESSION['uid']=$u['id'];respond(['ok'=>true]);
 }
 if($a==='logout'){$_SESSION=[];session_destroy();respond(['ok'=>true]);}
+if(str_starts_with($a,'sales_')){
+ if(in_array($a,['sales_unpay','sales_invoice_void','sales_expense_void'],true))verifySensitive((string)($p['confirm_password']??''));
+ respond(db(fn(&$d)=>salesAction($d,user($d),$a,$p),true));
+}
 if($a==='finance'){respond(db(function(&$d)use($p){$u=user($d);if($u['role']!=='admin')fail('Somente administrador.',403);finEnsureAll($d);return finSummary($d,(string)($p['month']??date('Y-m')));},true));}
 if(str_starts_with($a,'finance_')){
  if(in_array($a,['finance_unpay','finance_void_expense'],true))verifySensitive((string)($p['confirm_password']??''));
