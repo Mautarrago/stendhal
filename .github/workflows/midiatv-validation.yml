@@ -14,3 +14,9 @@ jobs:
         run: for f in public/*.js; do node --check "$f" || exit 1; done
       - name: PHP syntax and regression in deployment image
         run: docker build -t midiatv-validation .
+      - name: HTTP integration with disposable data
+        run: |
+          docker run --rm -d --name midiatv-test -p 127.0.0.1:8080:8080 -e MIDIA_STORAGE=/tmp/midiatv-integration -e MIDIA_SETUP_KEY=local-integration-test-key-only-12345 midiatv-validation php -S 0.0.0.0:8080 -t /var/www/html
+          trap 'docker rm -f midiatv-test || true' EXIT
+          for i in $(seq 1 20); do if curl -fsS http://127.0.0.1:8080/api.php?a=status >/dev/null; then break; fi; sleep 1; done
+          node tests/http.mjs
