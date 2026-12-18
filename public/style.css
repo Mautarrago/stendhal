@@ -57,10 +57,8 @@
 
 /* Gestor 2.8 — original Mídia TV illustration system. */
 :root{--blue:#245bb1;--violet:#6943b8;--green:#087849;--amber:#aa5009;--red:#af303a;--bg:#f1f5fa}
-.art{display:inline-block;flex:0 0 auto;width:56px;height:56px;background-image:url('gestor-illustrations.webp?v=2.8');background-size:300% 300%;background-repeat:no-repeat;background-color:#fff;border-radius:12px;vertical-align:middle}
-.art-shop{background-position:0 0}.art-tv{background-position:50% 0}.art-media{background-position:100% 0}
-.art-money{background-position:0 50%}.art-news{background-position:50% 50%}.art-promo{background-position:100% 50%}
-.art-online{background-position:0 100%}.art-playing{background-position:50% 100%}.art-alert{background-position:100% 100%}
+.art{display:inline-block;flex:0 0 auto;width:56px;height:56px;background-size:300% 300%;background-repeat:no-repeat;background-color:#fff;border-radius:12px;vertical-align:middle}
+
 .category-title,.company-head,.tv-title,.illustrated-heading{display:flex;align-items:center;gap:10px;min-width:0}
 .category-title h1,.company-head h1{margin:0;overflow-wrap:anywhere}
 .heading-art{width:51px;height:51px}
@@ -102,8 +100,8 @@
 .tv-title{margin-bottom:5px}.tv-art{width:52px;height:52px}
 .ops-actions button,.ops-actions a,.tv-card .preview-link,.monitored-card .preview-link{min-height:40px;display:inline-flex;justify-content:center;align-items:center;text-align:center}
 .ops-actions .small{max-width:100%}
-button[data-target="tvs"],button[data-action="tab"][data-id="tvs"]:not(.active),button[data-action="global"][data-id="empresas"]:not(.gestor-tile),button[data-action="edit"],button[data-action="media_rename"]{background:var(--blue);color:#fff}
-button[data-target="programacao"],button[data-action="tab"][data-id="programacao"]:not(.active),button[data-action="schedule_media"],button[data-action="new_entry"]{background:var(--violet);color:#fff}
+button[data-target="tvs"]:not(.company-title),button[data-action="tab"][data-id="tvs"]:not(.active),button[data-action="global"][data-id="empresas"]:not(.gestor-tile):not(.metric-card),button[data-action="edit"],button[data-action="media_rename"]{background:var(--blue);color:#fff}
+button[data-target="programacao"]:not(.company-title),button[data-action="tab"][data-id="programacao"]:not(.active),button[data-action="schedule_media"],button[data-action="new_entry"]{background:var(--violet);color:#fff}
 button[data-target="monitor"],button[data-action="tab"][data-id="monitor"]:not(.active),button[data-action="view_all_tvs"]{background:#087d77;color:#fff}
 button[data-action="global_reconnect"],button[data-action="device_reconnect"],button[data-action="entry_pause"]{background:var(--amber);color:#fff}
 button[data-action="finance_paid"],button[data-action="finance_generate"],button.positive-action,button[data-action="trash_restore"]{background:var(--green);color:#fff}
@@ -138,3 +136,62 @@ dialog .row button{flex:1;min-height:44px}dialog .row{flex-wrap:nowrap}
  .company-card,.television-card,.tv-card,.monitored-card{padding:11px}.tv-card .row.between,.monitored-card .row.between{gap:7px}
 }
 @media(max-width:360px){.gestor-tile{grid-template-columns:65px minmax(0,1fr) auto;gap:8px;padding:9px}.gestor-tile .gestor-illustration{width:65px;height:65px}.tile-cta{padding:6px;font-size:11px}.heading-art{width:34px;height:34px}.metric-card .metric-art{width:37px;height:37px}.gestor-text strong{font-size:15px}}
+
+/* 2.9 — real, uncropped transparent illustrations; protected summary colors.
+   Header stays within the viewport, including narrow iOS screens. */
+img.art{background:none!important;object-fit:contain;object-position:center;aspect-ratio:1/1;flex-shrink:0;mix-blend-mode:normal!important;border-radius:0!important;padding:0;max-width:100%}
+.gestor-tile img.gestor-illustration{width:98px;height:98px;aspect-ratio:1/1}
+.gestor-status img.gestor-status-icon{width:68px;height:68px;background:none!important}
+.metric-card .metric-art{width:50px;height:50px;display:block}
+.metric-card .metric-copy span{color:#334b62;font-weight:700}
+.metric-card:has(.art-shop){background:#eaf2ff!important;color:#1a4788;border-color:#c9dafa}
+.metric-card:has(.art-shop) strong{color:#2055a2}
+.company-card .company-title{background:#edf4fb;color:#14283d;border:1px solid #e1eaf6;border-radius:12px;padding:7px 10px;gap:10px;margin-bottom:9px;min-height:65px;box-shadow:none}
+.company-card .company-title:hover{background:#e4eefb}.company-card .company-title strong{color:#14283d}
+.company-card .company-title .company-chevron{color:#3970b1;margin-left:auto;margin-right:0}
+.company-card .company-title img.company-avatar{width:56px;height:56px;background:none!important}
+.company-card:has(.company-title[data-target=programacao]){border-left-color:#9c7cdb}
+.company-card:has(.company-title[data-target=programacao]) .company-title{background:#f4effd;border-color:#ebe0fa}
+.company-card:has(.company-title[data-target=programacao]) .company-chevron{color:#6943b8}
+.finance-summary{overflow:visible}
+.finance-period{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,235px);gap:12px;align-items:center;margin-bottom:13px}
+.finance-period h2{margin:0}
+.finance-period .field{width:100%;min-width:0;max-width:100%;margin:0}
+input[type=month],input[type=date],input[type=datetime-local],input[type=time]{min-width:0;min-inline-size:0;width:100%;max-width:100%;max-inline-size:100%;box-sizing:border-box;display:block}
+.finance-period input[type=month]{font-size:16px;min-height:44px}
+input::-webkit-date-and-time-value{text-align:left;min-width:0;max-width:100%}
+.finance-summary .metric-grid{margin-bottom:11px}
+.finance-metric .metric-copy span{font-size:12px}
+.finance-metric:has(.art-billed){background:#eaf2ff;border-color:#c9dafa}
+.finance-metric:has(.art-pending){background:#f2ebfc;border-color:#e1d4f7}
+.finance-metric:has(.art-overdue){background:#fff0ee;border-color:#f6cfcc}
+.gestor-header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:12px;padding:13px max(18px,calc((100vw - 1140px)/2));isolation:isolate;background:radial-gradient(ellipse at 0% 10%,#164e62 0,transparent 60%),radial-gradient(ellipse at 100% 0%,#2e356d 0,transparent 52%),linear-gradient(115deg,#102338,#132945 54%,#15233e);border-bottom:2px solid #42e1ce;box-shadow:0 5px 18px #10243b2e;overflow:hidden}
+.gestor-header .brand{display:flex;gap:10px;align-items:center;min-width:0;white-space:nowrap;flex-shrink:0}
+.brand-symbol{position:relative;width:45px;height:45px;flex:none;border-radius:14px;background:linear-gradient(145deg,#4ff3c4,#2cb7c4 55%,#7967db);padding:5px;box-shadow:0 4px 16px #39cdb64a;animation:brand-glow 5s ease-in-out infinite}
+.brand-screen{position:relative;width:100%;height:100%;border:2px solid #d6fff7;border-radius:10px;background:#112947;display:grid;place-items:center;overflow:hidden}
+.brand-play{width:0;height:0;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:13px solid #73f8d3;transform:translateX(2px);filter:drop-shadow(0 0 4px #45e9be75);animation:brand-play-pulse 5s ease-in-out infinite}
+.brand-shimmer{position:absolute;inset:-8px;width:12px;background:#ffffff36;transform:translateX(-22px) skewX(-20deg);animation:brand-shine 6s 1s ease-in-out infinite}
+.brand-signal{position:absolute;right:-2px;top:-2px;width:10px;height:10px;background:#78ffb9;border:2px solid #173c4f;border-radius:50%;box-shadow:0 0 8px #78ffb9a0}
+.brand-lockup{display:flex;flex-direction:column;gap:3px;min-width:0}
+.brand-wordmark{font-size:25px;font-weight:850;letter-spacing:-1.25px;color:#fff;line-height:1.05;text-shadow:0 2px 6px #0a162850}
+.brand-wordmark span{color:#7cf5d9}
+.brand-version{font-size:9px;letter-spacing:1px;line-height:1.2;color:#c6e6e9;font-weight:650;white-space:nowrap}
+.header-actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-shrink:0}
+.gestor-header .header-player{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #70e5d991;border-radius:10px;padding:9px 12px;color:#bdfded;background:#18445b;min-height:40px;font-size:13px;font-weight:650;text-decoration:none;white-space:nowrap}
+.header-player i{width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid #8aefd9}
+.gestor-header #logout{background:#ffffff15;color:#fff;border:1px solid #ffffff37;min-height:40px;padding:8px 13px;white-space:nowrap}
+.gestor-header a:focus-visible,.gestor-header button:focus-visible{outline-color:#70f1d1}
+@keyframes brand-glow{0%,100%{box-shadow:0 3px 12px #39cdb645}50%{box-shadow:0 4px 19px #6dfbe777}}
+@keyframes brand-play-pulse{0%,75%,100%{transform:translateX(2px) scale(1)}85%{transform:translateX(2px) scale(1.12)}}
+@keyframes brand-shine{0%,72%{transform:translateX(-20px) skewX(-20deg)}90%,100%{transform:translateX(65px) skewX(-20deg)}}
+@media(max-width:1000px){.gestor-tile img.gestor-illustration{width:80px;height:80px}}
+@media(max-width:720px){
+ .gestor-header{position:static;padding:11px 12px;gap:8px}.gestor-header .brand{gap:7px}.brand-symbol{width:39px;height:39px;border-radius:12px;padding:4px}.brand-wordmark{font-size:22px}.brand-version{font-size:8px;letter-spacing:.65px}
+ .header-actions{gap:6px}.gestor-header .header-player{min-height:38px;padding:8px 9px;font-size:12px}.gestor-header #logout{min-height:38px;padding:8px 10px;font-size:12px}
+ .gestor-status img.gestor-status-icon{width:57px;height:57px}
+ .metric-card .metric-art{width:43px;height:43px}.finance-period{grid-template-columns:minmax(0,1fr);gap:8px}.finance-period .field{max-width:100%}.finance-period input[type=month]{width:100%;max-width:100%}
+ .finance-metric .metric-art{width:39px;height:39px}.finance-metric .metric-copy span{font-size:12px}
+ .company-card .company-title img.company-avatar{width:52px;height:52px}.company-card .company-title{padding:6px 8px;min-height:60px}
+}
+@media(max-width:360px){.gestor-header{padding:10px 9px;gap:5px}.gestor-header .brand{gap:5px}.brand-symbol{width:35px;height:35px;padding:4px}.brand-wordmark{font-size:20px}.brand-version{font-size:7.5px;letter-spacing:.2px}.header-actions{gap:5px}.gestor-header .header-player{font-size:11px;padding:7px 6px;gap:4px}.gestor-header #logout{font-size:11px;padding:7px 7px}.gestor-tile img.gestor-illustration{width:65px;height:65px}.metric-card .metric-art{width:37px;height:37px}}
+@media(prefers-reduced-motion:reduce){.brand-symbol,.brand-play,.brand-shimmer{animation:none!important}.brand-shimmer{display:none}}
