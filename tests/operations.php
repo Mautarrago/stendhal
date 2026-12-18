@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require '/var/www/html/lib.php';
+require '/var/www/html/finance_lib.php';
 function check(bool $ok,string $message): void {if(!$ok)throw new RuntimeException($message);}
 $d=['companies'=>['a'=>['id'=>'a','name'=>'Bigao','active'=>true,'segment'=>'Lancheria'],'b'=>['id'=>'b','name'=>'Farmacia','active'=>true]],'devices'=>['tv1'=>['id'=>'tv1','company'=>'a','name'=>'TV1','enabled'=>true,'last'=>time(),'city'=>'Uruguaiana'],'tv2'=>['id'=>'tv2','company'=>'b','name'=>'TV2','enabled'=>true,'last'=>0,'city'=>'Alegrete'],'archived'=>['id'=>'archived','company'=>'a','name'=>'Archived','enabled'=>false,'archived'=>true]],'media'=>['m'=>['id'=>'m','company'=>'a','mime'=>'image/jpeg','name'=>'Oferta','bytes'=>10]],'entries'=>['e'=>['id'=>'e','company'=>'a','media'=>'m','device'=>null,'start'=>null,'end'=>null,'order'=>10,'duration'=>15]]];
 $o=operationalSummary($d);
@@ -15,3 +16,27 @@ archiveItem($d,'a','entry','e',$d['entries']['e'],'Oferta','admin');
 check(count(trashList($d,'a'))===1,'archive listed');
 check(count(trashList($d,'b'))===0,'archive tenant isolated');
 echo "Operations regression checks passed\n";
+
+// Pausar mídia mantém cadastro, mas exclui a mídia da programação efetiva.
+$pauseSample=['entries'=>['x'=>['id'=>'x','company'=>'a','device'=>null,'media'=>'m','start'=>null,'end'=>null,'order'=>10,'paused'=>true], 'y'=>['id'=>'y','company'=>'a','device'=>null,'media'=>'m','start'=>null,'end'=>null,'order'=>20]],'media'=>['m'=>['mime'=>'image/png','name'=>'Foto','bytes'=>123]]];
+check(array_column(tvEntries($pauseSample,['id'=>'tv','company'=>'a']),'id')===['y'],'Pausa deve manter item fora do player, e itens legados ativos');
+$pauseSample['entries']['x']['paused']=false;
+check(array_column(tvEntries($pauseSample,['id'=>'tv','company'=>'a']),'id')===['x','y'],'Retomar preserva a ordem');
+
+$fin=['companies'=>['a'=>['name'=>'Bigao','active'=>true,'billing'=>['cents'=>3990,'day'=>31]],'b'=>['name'=>'Farmacia','active'=>false,'billing'=>['cents'=>1000,'day'=>10]]],'devices'=>['one'=>['company'=>'a'],'two'=>['company'=>'a','enabled'=>false],'three'=>['company'=>'a','archived'=>true],'other'=>['company'=>'b']]];
+$actor=['id'=>'admin','role'=>'admin'];
+check(finMoney('39,90')===3990,'Centavos precisos');
+check(finMoney('1.2')===120,'Decimal de uma casa');
+check(finAction($fin,$actor,'finance_generate',['month'=>'2026-02'])['created']===1,'Só cliente ativo com TVs gera cobrança');
+check(finAction($fin,$actor,'finance_generate',['month'=>'2026-02'])['created']===0,'Não gera duplicidade');
+check($fin['invoices']['2026-02:a']['total']===7980&&$fin['invoices']['2026-02:a']['due']==='2026-02-28','Snapshot de dois aparelhos e vencimento ajustado');
+finAction($fin,$actor,'finance_plan',['company'=>'a','price'=>'50,00','day'=>10]);
+check($fin['invoices']['2026-02:a']['total']===7980,'Mensalidade histórica preservada');
+finAction($fin,$actor,'finance_paid',['id'=>'2026-02:a','date'=>'2026-02-28']);
+finAction($fin,$actor,'finance_expense',['amount'=>'12,50','name'=>'Internet','date'=>'2026-02-27']);
+$summary=finSummary($fin,'2026-02');
+check($summary['totals']['balance']===6730&&$summary['totals']['billed']===7980,'Caixa e faturamento separados');
+try{finAction($fin,['id'=>'client','role'=>'client'],'finance_generate',['month'=>'2026-02']);throw new RuntimeException('finance access bypass');}catch(ApiError $e){check($e->status===403,'Financeiro somente ADM');}
+finAction($fin,$actor,'finance_unpay',['id'=>'2026-02:a']);
+check(finSummary($fin,'2026-02')['totals']['received']===0,'Estorno preserva cobrança sem contar recebimento');
+echo "Finance and media pause regression checks passed\n";

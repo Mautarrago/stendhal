@@ -40,7 +40,7 @@ function dt(mixed $v): ?int {if($v===null||$v==='')return null;if(!is_string($v)
 function respond(mixed $data): never {header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);exit;}
 
 function tvEntries(array $d,array $v): array {
- $entries=[];foreach($d['entries'] as $e)if($e['company']===$v['company']&&(!$e['device']||$e['device']===$v['id'])&&isset($d['media'][$e['media']])&&($e['end']===null||$e['end']>time())){$m=$d['media'][$e['media']];$entries[]=array_merge($e,['mime'=>$m['mime'],'filename'=>$m['name'],'bytes'=>$m['bytes']]);}
+ $entries=[];foreach($d['entries'] as $e)if(empty($e['paused'])&&$e['company']===$v['company']&&(!$e['device']||$e['device']===$v['id'])&&isset($d['media'][$e['media']])&&($e['end']===null||$e['end']>time())){$m=$d['media'][$e['media']];$entries[]=array_merge($e,['mime'=>$m['mime'],'filename'=>$m['name'],'bytes'=>$m['bytes']]);}
  usort($entries,fn($x,$y)=>[$x['order'],$x['id']]<=>[$y['order'],$y['id']]);return $entries;
 }
 function tvHealth(array $d,array $v): array {
