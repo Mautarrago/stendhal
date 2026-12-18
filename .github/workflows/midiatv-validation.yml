@@ -26,6 +26,20 @@ jobs:
           MIDIA_BROWSER=webkit node tests/gestor-ui.mjs
           node tests/display-ui.mjs
           node tests/billing-ui.mjs
+
+
+
+  monitoring:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live monitor with disposable data
+        run: |
+          docker build -t midiatv-validation .
+          docker run --rm -d --name midiatv-test -p 127.0.0.1:8080:8080 -e MIDIA_STORAGE=/tmp/midiatv-monitor-test -e MIDIA_SETUP_KEY=local-integration-test-key-only-12345 midiatv-validation php -S 0.0.0.0:8080 -t /var/www/html
+          trap 'docker rm -f midiatv-test || true' EXIT
+          for i in $(seq 1 20); do if curl -fsS http://127.0.0.1:8080/api.php?a=status >/dev/null; then break; fi; sleep 1; done
+          node tests/http.mjs
+          npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.52.0
           node tests/monitor-ui.mjs
-
-

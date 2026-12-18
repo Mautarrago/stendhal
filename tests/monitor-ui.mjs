@@ -10,7 +10,7 @@ async function req(a,p=null,admin=true){
 await req('status');await req('login',{email:'admin@example.invalid',password:'Example-test-password-only-123'});await req('status');
 const {id:company}=await req('company_create',{name:'Monitoramento navegador',city:'Uruguaiana',region:'RS'});
 const tv=await req('register',{},false);await req('pair',{company,code:tv.code,name:'TV Web'});
-await req('company_display',{company,mode:'full'});
+await req('company_display',{company,mode:'full',interval_minutes:10,duration:5});
 const form=new FormData();form.set('company',company);form.set('file',new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xx8sAAAAASUVORK5CYII=','base64')],{type:'image/png'}),'foto-monitor.png');
 const media=await req('upload',form);await req('entry_save',{company,media:media.id,duration:0});
 const dash=await req('dashboard',{company}),eid=dash.entries[0].id;assert.equal(dash.devices[0].health,'offline');
