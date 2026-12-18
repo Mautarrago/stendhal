@@ -41,11 +41,15 @@ try{
    if(!is_numeric($c['temperature_2m']??null)||!is_numeric($c['weather_code']??null))throw new RuntimeException('Clima inválido');
    return ['temp'=>(float)$c['temperature_2m'],'code'=>(int)$c['weather_code'],'day'=>(bool)($c['is_day']??true),'min'=>$j['daily']['temperature_2m_min'][0]??null,'max'=>$j['daily']['temperature_2m_max'][0]??null];
  });
- $news=cachedInfo('agencia-brasil-headlines-v1',900,21600,function(){
-   $xml=getRemote('https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml',2500000);
+ $config=db(fn($d)=>newsConfig($d));$blocks=[];$news=null;
+ foreach($config as $item){$source=newsSources()[$item['id']];
+ $feed=cachedInfo('agencia-brasil-headlines-'.$item['id'],900,21600,function()use($source){
+   $xml=getRemote($source['url'],2500000);
    if(!preg_match_all('~<item\b[^>]*>(.*?)</item>~is',$xml,$items))throw new RuntimeException('RSS inválido');
    $titles=[];foreach($items[1] as $item){if(!preg_match('~<title\b[^>]*>(.*?)</title>~is',$item,$m))continue;$s=preg_replace('~^<!\[CDATA\[(.*)\]\]>$~s','$1',trim($m[1]));$s=trim(preg_replace('/\s+/u',' ',strip_tags(html_entity_decode($s,ENT_QUOTES|ENT_XML1,'UTF-8')))??'');if($s!==''&&strlen($s)<500)$titles[]=$s;if(count($titles)>=12)break;}
    if(!$titles)throw new RuntimeException('RSS vazio');return ['titles'=>array_values(array_unique($titles))];
  });
- respond(['city'=>$city,'region'=>$region,'weather'=>$weather,'news'=>$news]);
+ if($feed){$news??=$feed;$blocks[]=['label'=>$source['label'],'minutes'=>$item['minutes']]+$feed;}
+ }
+ respond(['city'=>$city,'region'=>$region,'weather'=>$weather,'news'=>$news,'news_blocks'=>$blocks,'news_enabled'=>count($config)>0]);
 }catch(ApiError $e){http_response_code($e->status);respond(['error'=>$e->getMessage()]);}catch(Throwable $e){error_log((string)$e);http_response_code(500);respond(['error'=>'Informações indisponíveis']);}

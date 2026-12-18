@@ -87,7 +87,7 @@ function reconnectOffer(array $v): ?array {
 
 function houseConfig(array $d): array {
  $v=$d['house_ad']??[];
- return ['enabled'=>(bool)($v['enabled']??true),'title'=>$v['title']??'ANUNCIE AQUI!','description'=>$v['description']??'Sua empresa na televisão.','contact'=>$v['contact']??'','weather_seconds'=>60,'ad_seconds'=>15];
+ return ['enabled'=>(bool)($v['enabled']??true),'title'=>$v['title']??'ANUNCIE AQUI!','description'=>$v['description']??'Sua empresa na televisão.','contact'=>$v['contact']??'','weather_seconds'=>max(10,min(600,(int)($v['weather_seconds']??60))),'ad_seconds'=>max(5,min(120,(int)($v['ad_seconds']??15)))];
 }
 function photoDefault(array $d,string $c): int {
  $n=(int)($d['companies'][$c]['photo_duration']??15);return in_array($n,[0,5,10,15,20,30,60],true)?$n:15;
@@ -106,7 +106,7 @@ function operationalSummary(array $d): array {
   $companies[$c]['locations'][$city.'|'.$region]=['city'=>$city,'region'=>$region];
  }
  foreach($companies as &$c)$c['locations']=array_values($c['locations']);unset($c);
- return ['companies'=>array_values($companies),'devices'=>$devices,'house_ad'=>houseConfig($d),'at'=>time()];
+ return ['companies'=>array_values($companies),'devices'=>$devices,'house_ad'=>houseConfig($d),'news_config'=>newsConfig($d),'at'=>time()];
 }
 function archiveItem(array &$d,string $company,string $kind,string $id,array $item,string $name,string $actor,array $extra=[]): void {
  $key=id();$d['trash'][$key]=['id'=>$key,'company'=>$company,'kind'=>$kind,'target'=>$id,'item'=>$item,'name'=>$name,'deleted_at'=>time(),'actor'=>$actor,'extra'=>$extra];
@@ -118,4 +118,15 @@ function trashList(array $d,string $c): array {
 function verifySensitive(string $password): void {
  $ok=db(function(&$d)use($password){$u=user($d);$key='sensitive:'.$u['id'];if(!rate($d,$key,8,900))return false;$valid=strlen($password)<=72&&password_verify($password,$u['password']);if($valid)unset($d['attempts'][$key]);return $valid;},true);
  if(!$ok)fail('Senha incorreta ou limite de tentativas. Aguarde antes de tentar novamente.',403);
+}
+
+function newsSources(): array {
+ return ['general'=>['label'=>'Brasil e últimas notícias','url'=>'https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml'],
+ 'sports'=>['label'=>'Esportes e futebol','url'=>'https://agenciabrasil.ebc.com.br/rss/esportes/feed.xml'],
+ 'health'=>['label'=>'Saúde','url'=>'https://agenciabrasil.ebc.com.br/rss/saude/feed.xml']];
+}
+function newsConfig(array $d): array {
+ if(!isset($d['news_config']))return [['id'=>'general','minutes'=>10]];
+ $rows=[];foreach($d['news_config'] as $r)if(isset(newsSources()[$r['id']??'']))$rows[]=['id'=>$r['id'],'minutes'=>max(1,min(60,(int)($r['minutes']??10)))];
+ return $rows;
 }

@@ -40,3 +40,7 @@ try{finAction($fin,['id'=>'client','role'=>'client'],'finance_generate',['month'
 finAction($fin,$actor,'finance_unpay',['id'=>'2026-02:a']);
 check(finSummary($fin,'2026-02')['totals']['received']===0,'Estorno preserva cobrança sem contar recebimento');
 echo "Finance and media pause regression checks passed\n";
+
+check(newsConfig([])===[['id'=>'general','minutes'=>10]],'Configuração antiga preservada');
+check(newsConfig(['news_config'=>[['id'=>'sports','minutes'=>10],['id'=>'invalid','minutes'=>8]]])===[['id'=>'sports','minutes'=>10]],'Somente fontes permitidas');
+check(houseConfig([])['weather_seconds']===60&&houseConfig([])['ad_seconds']===15,'Preserva intervalo anterior');

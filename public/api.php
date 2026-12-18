@@ -41,7 +41,17 @@ $out=db(function(&$d)use($a,$p){$u=user($d);if($a==='change_password'){$d['users
 if($a==='house_save'){
  if($u['role']!=='admin')fail('Somente administrador.',403);
  $contact=trim((string)($p['contact']??''));if(strlen($contact)>50)fail('Contato muito longo.');
- $d['house_ad']=['enabled'=>(bool)($p['enabled']??false),'title'=>label($p['title']??null,60),'description'=>label($p['description']??null,100),'contact'=>$contact];return ['ok'=>true];
+ $weather=filter_var($p['weather_seconds']??houseConfig($d)['weather_seconds'],FILTER_VALIDATE_INT);
+ $ad=filter_var($p['ad_seconds']??houseConfig($d)['ad_seconds'],FILTER_VALIDATE_INT);
+ if($weather===false||$weather<10||$weather>600||$ad===false||$ad<5||$ad>120)fail('Intervalo de clima ou divulgação inválido.');
+ $d['house_ad']=['weather_seconds'=>$weather,'ad_seconds'=>$ad,'enabled'=>(bool)($p['enabled']??false),'title'=>label($p['title']??null,60),'description'=>label($p['description']??null,100),'contact'=>$contact];return ['ok'=>true];
+}
+if($a==='news_save'){
+ if($u['role']!=='admin')fail('Somente administrador.',403);
+ $rows=[];foreach(newsSources() as $source=>$metadata)if(($p['news_'.$source]??'')==='1'){
+ $m=filter_var($p['minutes_'.$source]??null,FILTER_VALIDATE_INT);if($m===false||$m<1||$m>60)fail('Intervalo de notícias: 1 a 60 minutos.');
+ $rows[]=['id'=>$source,'minutes'=>$m];}
+ $d['news_config']=$rows;return ['ok'=>true];
 }
 if($a==='company_create'){if($u['role']!=='admin')fail('Somente administrador.',403);$i=id();$d['companies'][$i]=['id'=>$i,'name'=>label($p['name']??null),'active'=>true,'city'=>trim((string)($p['city']??''))===''?'':label($p['city'],100),'region'=>trim((string)($p['region']??''))===''?'':label($p['region'],100),'segment'=>trim((string)($p['segment']??''))===''?'':label($p['segment'],80)];return ['id'=>$i];}
 $c=company($d,$u,(string)($p['company']??''));$i=(string)($p['id']??'');
