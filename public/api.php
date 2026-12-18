@@ -8,7 +8,7 @@ $a=$_GET['a']??''; $method=$_SERVER['REQUEST_METHOD']; $p=$method==='POST'?input
 if($a==='status'&&$method==='GET') {startSession();respond(db(function($d){$u=null;try{$u=publicUser(user($d));}catch(ApiError $e){} $_SESSION['csrf']??=token();return ['installed'=>count($d['users'])>0,'user'=>$u,'csrf'=>$_SESSION['csrf'],'signup_enabled'=>($d['billing_settings']['signup_enabled']??true)];}));}
 if(($a==='monitor'||$a==='preview')&&$method==='GET'){
  startSession();$out=db(function($d)use($a){$u=user($d);if($a==='preview'){$v=previewDevice($d,(string)($_GET['id']??''));return ['id'=>$v['id'],'name'=>$v['name'],'city'=>$v['city']??'Uruguaiana','state_region'=>$v['state_region']??'Rio Grande do Sul','entries'=>tvEntries($d,$v),'photo_duration'=>photoDefault($d,$v['company']),'house_ad'=>houseConfig($d)]+tvHealth($d,$v)+playbackSettings($d,$v);}
- $c=company($d,$u,(string)($_GET['company']??''));$result=[];foreach($d['devices'] as $v)if($v['company']===$c&&empty($v['archived']))$result[]=['id'=>$v['id'],'name'=>$v['name']]+tvHealth($d,$v);return ['devices'=>$result];});respond($out);
+ $c=company($d,$u,(string)($_GET['company']??''));$result=[];foreach($d['devices'] as $v)if($v['company']===$c&&empty($v['archived']))$result[]=['id'=>$v['id'],'name'=>$v['name']]+tvHealth($d,$v);return ['devices'=>$result,'at'=>time()];});respond($out);
 }
 if($method!=='POST')fail('Método inválido.',405);
 $ip=hash('sha256',$_SERVER['REMOTE_ADDR']??'unknown');
