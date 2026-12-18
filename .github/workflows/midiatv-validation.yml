@@ -1,7 +1,7 @@
 name: MídiaTV - validação beta
 on:
   push:
-    branches: [midiatv-v2.6-beta-validacao, midiatv-v2.7-gestor-validacao, midiatv-v2.8-visual-validacao, midiatv-v2.9-visual-validacao]
+    branches: [midiatv-v2.6-beta-validacao, midiatv-v2.7-gestor-validacao, midiatv-v2.8-visual-validacao, midiatv-v2.9-visual-validacao, midiatv-v3.0-exibicao-validacao]
 permissions:
   contents: read
 jobs:
@@ -24,3 +24,4 @@ jobs:
           node tests/gestor-ui.mjs
           npx playwright-core install --with-deps webkit
           MIDIA_BROWSER=webkit node tests/gestor-ui.mjs
+          node tests/display-ui.mjs

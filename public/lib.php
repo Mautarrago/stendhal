@@ -40,7 +40,8 @@ function dt(mixed $v): ?int {if($v===null||$v==='')return null;if(!is_string($v)
 function respond(mixed $data): never {header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);exit;}
 
 function tvEntries(array $d,array $v): array {
- $entries=[];foreach($d['entries'] as $e)if(empty($e['paused'])&&$e['company']===$v['company']&&(!$e['device']||$e['device']===$v['id'])&&isset($d['media'][$e['media']])&&($e['end']===null||$e['end']>time())){$m=$d['media'][$e['media']];$entries[]=array_merge($e,['mime'=>$m['mime'],'filename'=>$m['name'],'bytes'=>$m['bytes']]);}
+ $group=tvGroup($d,$v);
+ $entries=[];foreach($d['entries'] as $e)if(empty($e['paused'])&&$e['company']===$v['company']&&(!$e['device']||(!$group&&$e['device']===$v['id']))&&isset($d['media'][$e['media']])&&($e['end']===null||$e['end']>time())){$m=$d['media'][$e['media']];$entries[]=array_merge($e,['mime'=>$m['mime'],'filename'=>$m['name'],'bytes'=>$m['bytes']]);}
  usort($entries,fn($x,$y)=>[$x['order'],$x['id']]<=>[$y['order'],$y['id']]);return $entries;
 }
 function tvHealth(array $d,array $v): array {
@@ -87,7 +88,7 @@ function reconnectOffer(array $v): ?array {
 
 function houseConfig(array $d): array {
  $v=$d['house_ad']??[];
- return ['enabled'=>(bool)($v['enabled']??true),'title'=>$v['title']??'ANUNCIE AQUI!','description'=>$v['description']??'Sua empresa na televisão.','contact'=>$v['contact']??'','weather_seconds'=>max(10,min(600,(int)($v['weather_seconds']??60))),'ad_seconds'=>max(5,min(120,(int)($v['ad_seconds']??15)))];
+ return ['enabled'=>(bool)($v['enabled']??true),'title'=>$v['title']??'ANUNCIE AQUI!','description'=>$v['description']??'Sua empresa na televisão.','contact'=>$v['contact']??'','weather_seconds'=>max(10,min(600,(int)($v['weather_seconds']??60))),'ad_seconds'=>max(5,min(120,(int)($v['ad_seconds']??15))),'image'=>!empty($v['image_enabled'])?($v['image']??null):null,'image_available'=>$v['image']??null,'image_enabled'=>(bool)($v['image_enabled']??false)];
 }
 function photoDefault(array $d,string $c): int {
  $n=(int)($d['companies'][$c]['photo_duration']??15);return in_array($n,[0,5,10,15,20,30,60],true)?$n:15;
@@ -99,9 +100,9 @@ function operationalSummary(array $d): array {
  foreach($d['entries'] as $e)$byCompany[$e['company']][]=$e;
  $devices=[];
  foreach($d['devices'] as $v){$c=$v['company']??'';if(!isset($companies[$c])||!empty($v['archived']))continue;
-  $scope=['companies'=>$d['companies'],'media'=>$d['media'],'entries'=>$byCompany[$c]??[]];
+  $scope=['companies'=>$d['companies'],'media'=>$d['media'],'entries'=>$byCompany[$c]??[],'groups'=>$d['groups']??[],'news_config'=>$d['news_config']??null,'house_ad'=>$d['house_ad']??[]];
   $city=$v['city']??'Uruguaiana';$region=$v['state_region']??'Rio Grande do Sul';
-  $h=tvHealth($scope,$v);$devices[]=['id'=>$v['id'],'name'=>$v['name'],'company'=>$c,'company_name'=>$companies[$c]['name'],'segment'=>$companies[$c]['segment'],'city'=>$city,'region'=>$region]+$h;
+  $h=tvHealth($scope,$v);$devices[]=['id'=>$v['id'],'name'=>$v['name'],'company'=>$c,'company_name'=>$companies[$c]['name'],'segment'=>$companies[$c]['segment'],'city'=>$city,'region'=>$region,'display'=>effectiveDisplay($d,$v),'group'=>tvGroup($d,$v)]+$h;
   $companies[$c]['tv_count']++;if($h['online'])$companies[$c]['online']++;if($h['health']==='playing')$companies[$c]['playing']++;if($h['enabled']&&$h['health']!=='playing')$companies[$c]['alerts']++;
   $companies[$c]['locations'][$city.'|'.$region]=['city'=>$city,'region'=>$region];
  }
@@ -129,4 +130,39 @@ function newsConfig(array $d): array {
  if(!isset($d['news_config']))return [['id'=>'general','minutes'=>10]];
  $rows=[];foreach($d['news_config'] as $r)if(isset(newsSources()[$r['id']??'']))$rows[]=['id'=>$r['id'],'minutes'=>max(1,min(60,(int)($r['minutes']??10)))];
  return $rows;
+}
+
+/* Version 3.0: display profiles and synchronized groups. Existing setups keep the complete mode. */
+function displayDefaults(): array {return ['mode'=>'complete','news'=>true,'weather'=>true,'ad'=>true,'interval'=>600,'duration'=>5];}
+function normalizeDisplay(mixed $input): array {
+ $v=is_array($input)?$input:[];$def=displayDefaults();$mode=in_array($v['mode']??'', ['complete','full','brand'],true)?$v['mode']:'complete';
+ return ['mode'=>$mode,'news'=>(bool)($v['news']??true),'weather'=>(bool)($v['weather']??true),'ad'=>(bool)($v['ad']??true),'interval'=>max(60,min(7200,(int)($v['interval']??600))),'duration'=>max(3,min(30,(int)($v['duration']??5)))];
+}
+function parseDisplay(array $p): array {
+ $mode=(string)($p['mode']??'');if(!in_array($mode,['complete','full','brand'],true))fail('Modo de exibição inválido.');
+ $minutes=filter_var($p['interval_minutes']??null,FILTER_VALIDATE_INT);$duration=filter_var($p['duration']??null,FILTER_VALIDATE_INT);
+ if($minutes===false||$minutes<1||$minutes>120||$duration===false||$duration<3||$duration>30)fail('Intervalo de 1 a 120 minutos e duração de 3 a 30 segundos.');
+ return ['mode'=>$mode,'news'=>($p['news']??false)==='1'||($p['news']??false)===true,'weather'=>($p['weather']??false)==='1'||($p['weather']??false)===true,'ad'=>($p['ad']??false)==='1'||($p['ad']??false)===true,'interval'=>$minutes*60,'duration'=>$duration];
+}
+function tvGroup(array $d,array $v): ?array {
+ foreach($d['groups']??[] as $g){if($g['company']!==($v['company']??null))continue;$slot=array_search($v['id'],$g['members'],true);if($slot===false)continue;return ['id'=>$g['id'],'name'=>$g['name'],'mode'=>$g['mode'],'slot'=>$slot,'members'=>$g['members'],'epoch_ms'=>$g['epoch_ms']];}return null;
+}
+function effectiveDisplay(array $d,array $v): array {
+ $g=tvGroup($d,$v);$value=normalizeDisplay($g?($d['companies'][$v['company']]['display']??null):($v['display']??$d['companies'][$v['company']]['display']??null));
+ if($g&&$g['mode']==='wall'){$value['mode']=$value['mode']==='brand'?'brand':'full';}
+ $mode=$value['mode'];$value['news']=$mode==='complete'&&$value['news']&&count(newsConfig($d))>0;
+ $value['weather']=$mode==='complete'&&$value['weather'];$value['ad']=$mode!=='full'&&($mode==='brand'||$value['ad'])&&houseConfig($d)['enabled'];
+ return $value;
+}
+function groupList(array $d,string $company): array {return array_values(array_filter($d['groups']??[],fn($g)=>$g['company']===$company));}
+function groupSave(array &$d,string $company,array $p): array {
+ $i=(string)($p['id']??'');$old=$i?($d['groups'][$i]??null):null;if($i&&(!$old||$old['company']!==$company))fail('Grupo não encontrado.',404);
+ $mode=(string)($p['group_mode']??'');$members=$p['members']??null;
+ if(!in_array($mode,['mirror','wall'],true)||!is_array($members)||!array_is_list($members)||count($members)<2||count($members)>16||($mode==='wall'&&count($members)!==4))fail('Espelhamento: 2 a 16 TVs. Video wall: exatamente 4 TVs.');
+ $seen=[];foreach($members as $member){if(!is_string($member)||isset($seen[$member]))fail('Selecione TVs diferentes.');$seen[$member]=true;$v=$d['devices'][$member]??null;if(!$v||$v['company']!==$company||!empty($v['archived']))fail('TV indisponível.',403);if($mode==='wall'&&($v['orientation']??'horizontal')!=='horizontal')fail('O video wall 2×2 exige TVs horizontais.');$other=tvGroup($d,$v);if($other&&$other['id']!==$i)fail('Uma TV selecionada já está em outro grupo.');}
+ foreach($d['entries'] as $entry)if($entry['company']===$company&&empty($entry['device'])&&empty($entry['paused'])&&str_starts_with($d['media'][$entry['media']]['mime']??'','video/')&&(int)$entry['duration']===0)fail('Defina o tempo de todos os vídeos compartilhados antes de sincronizar.');
+ $i=$i?:id();$g=['id'=>$i,'company'=>$company,'name'=>label($p['name']??null,80),'mode'=>$mode,'members'=>$members,'epoch_ms'=>$old['epoch_ms']??(int)floor(microtime(true)*1000)];$d['groups'][$i]=$g;return ['ok'=>true,'id'=>$i];
+}
+function playbackSettings(array $d,array $v): array {
+ $group=tvGroup($d,$v);return ['display'=>effectiveDisplay($d,$v),'group'=>$group,'server_ms'=>(int)floor(microtime(true)*1000),'orientation'=>$group&&$group['mode']==='wall'?'horizontal':($v['orientation']??'horizontal'),'fit'=>$group&&$group['mode']==='wall'?'cover':($v['fit']??'contain'),'mute'=>$group?true:($v['mute']??true)];
 }
