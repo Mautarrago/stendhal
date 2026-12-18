@@ -1,0 +1,38 @@
+name: MídiaTV 3.2.4 — validar pareamento
+on:
+  push:
+    branches: [midiatv-v3.2.4-pareamento-validacao]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MIDIA_SETUP_KEY: TestePuroIsolado-20261218-12345
+      MIDIA_TEST_URL: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verificar JavaScript e QR local
+        run: |
+          node --check public/admin.js
+          node --check public/pair-scan.js
+          node tests/pair-scan.mjs
+      - name: Validar PHP e regressões no Docker
+        run: docker build -t midiatv-pair-test .
+      - name: Testar API em base isolada
+        run: |
+          docker run -d --name midiatv-pair-test -p 127.0.0.1:8080:8080 -e MIDIA_SETUP_KEY -e MIDIA_STORAGE=/tmp/midiatv-test --entrypoint php midiatv-pair-test -S 0.0.0.0:8080 -t /var/www/html
+          for i in $(seq 1 30); do curl -fsS "$MIDIA_TEST_URL/api.php?a=status" && break; sleep 1; done
+          node tests/pair-api.mjs
+      - name: Testar gestor móvel e leitura por foto
+        run: |
+          npm install --no-save --no-package-lock playwright-core
+          MIDIA_TEST_URL="$MIDIA_TEST_URL" CHROME_PATH="$(which google-chrome)" node tests/pair-ui.mjs
+      - name: Mostrar logs do ambiente de teste em falha
+        if: failure()
+        run: docker logs midiatv-pair-test || true
