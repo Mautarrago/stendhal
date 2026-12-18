@@ -1,5 +1,11 @@
-# MídiaTV Player 1.0 Beta
-Aplicativo Android (7.0 ou superior), sem dependências externas além do WebView do sistema. Suporta Android TV e TV Box com WebView atualizado. Usa o mesmo MídiaTV 2.0 hospedado no Northflank. Não altera o painel web.
+# MídiaTV Player 1.1 Beta
+Aplicativo Android (7.0 ou superior), sem dependências externas além do WebView do sistema. Suporta Android TV e TV Box com WebView atualizado. Usa o mesmo MídiaTV 3.2.3 hospedado no Northflank. Não altera o painel web.
+
+## Novidades 1.1
+- Recuperação de carregamento inicial travado (60 s) e de WebView sem resposta (120 s).
+- Retentativas ao recuperar a rede quando há erro de página; não reinicia a reprodução saudável.
+- Sem zoom manual ou expansão de texto pelo sistema; preserva o dimensionamento da programação web, inclusive o ajuste sem cortes e as paredes de telas.
+- Mantém o armazenamento e o pareamento dentro do aplicativo, sem limpar cache. A assinatura beta independente pode exigir reinstalar e parear novamente.
 
 ## Teste
 1. Instale o APK assinado da compilação e abra o aplicativo uma vez.
@@ -13,4 +19,4 @@ A reprodução offline depende do cache persistente do player web e de WebView c
 SDK Android 34 + build-tools 34.0.0 e JDK 17; execute bash build.sh. O APK beta é assinado com chave de teste gerada na compilação; uma futura compilação independente pode exigir reinstalação. Para produção, definir uma chave de assinatura privada permanente, fora do repositório.
 
 ## Artefato beta
-O APK assinado e seu SHA-256 são publicados nos artefatos da compilação GitHub Actions.
+O APK assinado e seu SHA-256 são publicados nos artefatos da compilação GitHub Actions e na release de teste 1.1-beta, depois que a compilação e a verificação de assinatura passarem. O funcionamento real deve ser validado em TV Box.
