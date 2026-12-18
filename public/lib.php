@@ -35,6 +35,28 @@ function password(mixed $s): string {if(!is_string($s)||strlen($s)<12||strlen($s
 function publicUser(array $u): array {unset($u['password']);return $u;}
 function rate(array &$d,string $key,int $max,int $seconds): bool { $now=time(); foreach($d['attempts'] as $k=>$v)if($v['until']<=$now)unset($d['attempts'][$k]); $r=$d['attempts'][$key]??['n'=>0,'until'=>$now+$seconds]; if($r['n']>=$max)return false;$r['n']++;$d['attempts'][$key]=$r;return true;}
 function deviceByToken(array $d,string $t): ?array {if(!preg_match('/^[a-f0-9]{64}$/D',$t))return null; $h=hashToken($t);foreach($d['devices'] as $v)if(hash_equals($v['token'],$h))return $v;return null;}
+/* Swap the authentication token, never the logical TV ID or its contract/programme. */
+function replaceDevicePair(array &$d,string $c,string $i,mixed $code,string $actor): array {
+ $v=$d['devices'][$i]??null;
+ if(!$v||($v['company']??null)!==$c||!empty($v['archived']))fail('TV não encontrada.',404);
+ if(!is_string($code)||!preg_match('/^[0-9]{8}$/D',$code))fail('Informe os 8 números exibidos na TV.');
+ $found=null;$now=time();
+ foreach($d['devices'] as $k=>$pending){
+  if(empty($pending['company'])&&empty($pending['archived'])&&($pending['expires']??0)>=$now&&($pending['code']??null)===$code){$found=$k;break;}
+ }
+ if($found===null||$found===$i)fail('Código inválido, já utilizado ou expirado.');
+ $newToken=$d['devices'][$found]['token']??'';
+ if(!is_string($newToken)||!preg_match('/^[a-f0-9]{64}$/D',$newToken))fail('Código inválido.');
+ $d['devices'][$i]['token']=$newToken;
+ $d['devices'][$i]['code']=null;
+ $d['devices'][$i]['last']=0;
+ $d['devices'][$i]['state']='aguardando sincronização';
+ $d['devices'][$i]['repaired_at']=$now;
+ $d['devices'][$i]['repaired_by']=$actor;
+ unset($d['devices'][$i]['report'],$d['devices'][$i]['player_version'],$d['devices'][$i]['reconnect']);
+ unset($d['devices'][$found]);
+ return ['ok'=>true,'id'=>$i];
+}
 function input(): array {if(str_contains($_SERVER['CONTENT_TYPE']??'','application/json')){ $p=json_decode(file_get_contents('php://input'),true); if(!is_array($p))fail('JSON inválido.');return $p;}return $_POST;}
 function dt(mixed $v): ?int {if($v===null||$v==='')return null;if(!is_string($v))fail('Data inválida.');$x=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$v); if(!$x||$x->format('Y-m-d\TH:i')!==$v)fail('Data inválida.');return $x->getTimestamp();}
 function respond(mixed $data): never {header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);exit;}
