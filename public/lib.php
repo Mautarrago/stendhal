@@ -210,7 +210,7 @@ function groupSave(array &$d,string $company,array $p): array {
  $i=$i?:id();$g=['id'=>$i,'company'=>$company,'name'=>label($p['name']??null,80),'mode'=>$mode,'members'=>$members,'epoch_ms'=>$old['epoch_ms']??(int)floor(microtime(true)*1000)];$d['groups'][$i]=$g;return ['ok'=>true,'id'=>$i];
 }
 function playbackSettings(array $d,array $v): array {
- $group=tvGroup($d,$v);return ['display'=>effectiveDisplay($d,$v),'group'=>$group,'server_ms'=>(int)floor(microtime(true)*1000),'orientation'=>$group&&$group['mode']==='wall'?'horizontal':($v['orientation']??'horizontal'),'fit'=>$group&&$group['mode']==='wall'?'cover':($v['fit']??'contain'),'mute'=>$group?true:($v['mute']??true)];
+ $group=tvGroup($d,$v);return ['display'=>effectiveDisplay($d,$v),'group'=>$group,'server_ms'=>(int)floor(microtime(true)*1000),'orientation'=>$group&&$group['mode']==='wall'?'horizontal':($v['orientation']??'horizontal'),'fit'=>'contain','mute'=>$group?true:($v['mute']??true)];
 }
 
 

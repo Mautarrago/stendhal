@@ -19,6 +19,9 @@ let dash=await req('dashboard',{company});const members=dash.devices.map(v=>v.id
 const profile=mode=>({mode,news:'1',weather:'1',ad:'1',interval_minutes:1,duration:5});
 const synced=()=>Promise.all(tvs.map(v=>req('sync',{token:v.token},{admin:false})));
 let manifests=await synced();assert.equal(manifests[0].display.mode,'complete');
+await req('device_update',{company,id:members[0],name:'Painel 1',city:'Uruguaiana',state_region:'RS',orientation:'horizontal',fit:'cover',enabled:true,mute:true});
+assert.equal((await synced())[0].fit,'contain','legacy crop request must be normalized');
+assert.equal((await req('preview&id='+members[0])).fit,'contain');
 await req('company_display',{company,...profile('full')});manifests=await synced();assert.ok(manifests.every(x=>!x.display.weather&&!x.display.news&&!x.display.ad));
 await req('device_display',{company,id:members[0],...profile('complete'),news:false,weather:false,ad:'1'});manifests=await synced();assert.equal(manifests[0].display.mode,'complete');assert.equal(manifests[0].display.news,false);assert.equal(manifests[0].display.weather,false);assert.equal(manifests[0].display.ad,true);
 await req('device_display',{company,id:members[0],mode:'inherit'});assert.equal((await synced())[0].display.mode,'full');
@@ -35,7 +38,7 @@ const group=await req('group_save',{company,name:'Painel espelhado',group_mode:'
 assert.equal(new Set(manifests.map(x=>x.group.epoch_ms)).size,1);
 const entries=[{id:'a',duration:10},{id:'b',duration:20}];assert.equal(timeline(entries,12000,{mode:'full'}).entry.id,'b');assert.equal(timeline(entries,61000,{mode:'brand',ad:true,interval:60,duration:5}).brand,true);assert.equal(timeline(entries,66000,{mode:'brand',ad:true,interval:60,duration:5}).position,1);
 await req('entry_save',{company,media:m.id,duration:20});
-await req('group_save',{company,id:group.id,name:'Painel 2×2',group_mode:'wall',members});manifests=await synced();assert.deepEqual(manifests.map(x=>x.group.slot),[0,1,2,3]);assert.ok(manifests.every(x=>x.group.mode==='wall'&&x.fit==='cover'&&x.orientation==='horizontal'));
+await req('group_save',{company,id:group.id,name:'Painel 2×2',group_mode:'wall',members});manifests=await synced();assert.deepEqual(manifests.map(x=>x.group.slot),[0,1,2,3]);assert.ok(manifests.every(x=>x.group.mode==='wall'&&x.fit==='contain'&&x.orientation==='horizontal'));
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
 try{
  const admin=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -57,14 +60,24 @@ try{
  await flow.locator('#playlist .playlist-row').filter({hasText:'Imagem B.png'}).getByRole('button',{name:'Subir'}).click();await flow.waitForFunction(()=>document.querySelector('#playlist .playlist-row')?.textContent.includes('Imagem B.png'));await flow.close();
  const pages=await Promise.all(tvs.map(async tv=>{const page=await browser.newPage({viewport:{width:640,height:360}});await page.addInitScript(token=>{if(!localStorage.getItem('midia-v1:/player.html'))localStorage.setItem('midia-v1:/player.html',JSON.stringify({token,manifest:null}));},tv.token);await page.goto(root+'/player.html');return page;}));
  await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#stage').classList.contains('wall')&&document.querySelector('#screen img')?.naturalWidth>0,{},{timeout:25000})));
- const layouts=await Promise.all(pages.map(page=>page.evaluate(()=>{const s=document.querySelector('#screen').getBoundingClientRect(),i=document.querySelector('#screen img').getBoundingClientRect();return {x:Math.round((s.left-i.left)/s.width),y:Math.round((s.top-i.top)/s.height),w:Math.round(i.width/s.width),h:Math.round(i.height/s.height),entry:document.querySelector('#screen').dataset.entry};})));
- assert.deepEqual(layouts.map(x=>[x.x,x.y,x.w,x.h]),[[0,0,2,2],[1,0,2,2],[0,1,2,2],[1,1,2,2]]);
+ const layouts=await Promise.all(pages.map(page=>page.evaluate(()=>{const s=document.querySelector('#screen').getBoundingClientRect(),i=document.querySelector('#screen img').getBoundingClientRect();return {fit:getComputedStyle(document.querySelector('#screen img')).objectFit,x:Math.round((s.left-i.left)/s.width),y:Math.round((s.top-i.top)/s.height),w:Math.round(i.width/s.width),h:Math.round(i.height/s.height),entry:document.querySelector('#screen').dataset.entry};})));
+ assert.ok(layouts.every(x=>x.fit==='contain'));assert.deepEqual(layouts.map(x=>[x.x,x.y,x.w,x.h]),[[0,0,2,2],[1,0,2,2],[0,1,2,2],[1,1,2,2]]);
  let aligned=new Set(layouts.map(x=>x.entry)).size===1;for(let i=0;!aligned&&i<4;i++){await new Promise(r=>setTimeout(r,400));const ids=await Promise.all(pages.map(p=>p.locator('#screen').getAttribute('data-entry')));aligned=ids.every(x=>x&&x===ids[0]);}assert.ok(aligned,'Group players did not converge on the same entry');
  await req('group_save',{company,id:group.id,name:'Painel espelhado',group_mode:'mirror',members});
  await Promise.all(pages.map(page=>page.waitForFunction(()=>!document.querySelector('#stage').classList.contains('wall')&&document.querySelector('#screen img')?.naturalWidth>0,{},{timeout:40000})));
  const sizes=await Promise.all(pages.map(page=>page.evaluate(()=>{const s=document.querySelector('#screen').getBoundingClientRect(),i=document.querySelector('#screen img').getBoundingClientRect();return Math.round(i.width/s.width);})));
  assert.deepEqual(sizes,[1,1,1,1]);await Promise.all(pages.map(p=>p.close()));
  const brandPage=await browser.newPage({viewport:{width:640,height:360}});await brandPage.addInitScript(token=>{localStorage.setItem('midia-v1:/player.html',JSON.stringify({token,manifest:null}));},tvs[0].token);await brandPage.route('**/api.php?a=sync',async route=>{const response=await route.fetch();const v=await response.json();if(v.group)v.group.epoch_ms=v.server_ms-61000;await route.fulfill({response,json:v});});await brandPage.goto(root+'/player.html');await brandPage.waitForFunction(()=>!document.querySelector('#full-brand').hidden&&document.querySelector('#full-brand img').naturalWidth>0,{},{timeout:25000});await brandPage.close();
+ await req('group_remove',{company,id:group.id,confirm_password:'Example-test-password-only-123'});
+ await req('company_display',{company,...profile('complete')});
+ await req('device_update',{company,id:members[0],name:'Painel 1',city:'Uruguaiana',state_region:'RS',orientation:'horizontal',fit:'cover',enabled:true,mute:true});
+ const preview=await admin.context().newPage();await preview.setViewportSize({width:390,height:844});await preview.goto(root+'/preview.php?id='+members[0]);
+ await preview.waitForFunction(()=>document.querySelector('#stage').getBoundingClientRect().width>100);
+ const measure=()=>preview.evaluate(()=>{const a=document.querySelector('#stage').getBoundingClientRect(),b=document.querySelector('#preview-status').getBoundingClientRect();return {ratio:a.width/a.height,top:a.top,header:b.bottom,left:a.left,right:a.right,bottom:a.bottom,w:innerWidth,h:innerHeight};});
+ let bounds=await measure();assert.ok(Math.abs(bounds.ratio-16/9)<.01);assert.ok(bounds.top>=bounds.header&&bounds.left>=0&&bounds.right<=bounds.w&&bounds.bottom<=bounds.h);
+ await req('device_update',{company,id:members[0],name:'Painel 1',city:'Uruguaiana',state_region:'RS',orientation:'vertical',fit:'cover',enabled:true,mute:true});
+ await preview.waitForFunction(()=>document.querySelector('#stage').classList.contains('vertical'));
+ bounds=await measure();assert.ok(Math.abs(bounds.ratio-9/16)<.01);assert.ok(bounds.top>=bounds.header&&bounds.left>=0&&bounds.right<=bounds.w&&bounds.bottom<=bounds.h);await preview.close();
  console.log('Display checks passed: inherited/individual modes, institutional upload, synchronized timeline, wall quadrants and mirror on 4 player windows, illustrated mobile controls.');
 }finally{await browser.close();}
 
