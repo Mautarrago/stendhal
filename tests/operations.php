@@ -99,3 +99,28 @@ check(tvHealth($old,$old['devices'][$vid])['health']==='unknown','Connectivity i
 tvReport($old,$old['devices'][$vid],$payload+['report'=>['kind'=>'fault','entry'=>$eid]]);
 check(tvHealth($old,$old['devices'][$vid])['health']==='fault','Explicit detailed fault beats legacy state');
 echo "Legacy monitor regression checks passed\n";
+
+/* Device replacement: stable logical ID, plan, media, wall groups and tenant. */
+$old='1111111111111111111111111111111111111111111111111111111111111111';
+$new='2222222222222222222222222222222222222222222222222222222222222222';
+$oldHash=hashToken($old);$newHash=hashToken($new);
+$originalTv=['id'=>'live','company'=>'a','name'=>'Bigao TV','token'=>$oldHash,'code'=>null,'expires'=>0,'enabled'=>true,'city'=>'Uruguaiana','fit'=>'contain','orientation'=>'horizontal','playlist_mode'=>'own','paired_at'=>123,'last'=>456,'state'=>'playing','display'=>['mode'=>'clean'],'report'=>['kind'=>'playing'],'player_version'=>'3.2.3','reconnect'=>['id'=>'old']];
+$pending=['id'=>'new','company'=>null,'token'=>$newHash,'code'=>'12345678','expires'=>time()+900,'name'=>'TV'];
+$fixture=['devices'=>['live'=>$originalTv,'new'=>$pending,'other'=>['id'=>'other','company'=>'b','token'=>hashToken(str_repeat('3',64)),'code'=>null]],'entries'=>['entry'=>['device'=>'live','media'=>'abc']],'groups'=>['wall'=>['members'=>['live','other']]],'companies'=>['a'=>['billing'=>['free_ids'=>['live']]]]];
+$before=$fixture;
+foreach([['b','live','12345678',404],['a','live','00000000',400],['a','other','12345678',404]] as [$company,$id,$code,$expected]){
+ try{replaceDevicePair($fixture,$company,$id,$code,'admin');throw new RuntimeException('Invalid replacement accepted');}catch(ApiError $e){check($e->status===$expected,'Invalid replacement rejected');}
+ check($fixture===$before,'Failed replacement did not modify data');
+}
+$fixture['devices']['new']['expires']=time()-1;
+try{replaceDevicePair($fixture,'a','live','12345678','admin');throw new RuntimeException('Expired QR accepted');}catch(ApiError $e){check($e->status===400,'Expired code rejected');}
+$fixture=$before;
+check(replaceDevicePair($fixture,'a','live','12345678','admin')['id']==='live','Same logical ID');
+check(!isset($fixture['devices']['new']),'Pending code consumed');
+check(deviceByToken($fixture,$new)['id']==='live','New token authenticates old ID');
+check(deviceByToken($fixture,$old)===null,'Previous token revoked');
+foreach(['name','company','city','fit','orientation','playlist_mode','paired_at','enabled','display'] as $key)check($fixture['devices']['live'][$key]===$originalTv[$key],'Preserved field '.$key);
+foreach(['entries','groups','companies'] as $key)check($fixture[$key]===$before[$key],'Preserved '.$key);
+check($fixture['devices']['live']['last']===0&&!isset($fixture['devices']['live']['report'],$fixture['devices']['live']['reconnect'],$fixture['devices']['live']['player_version']),'Monitor reset');
+try{replaceDevicePair($fixture,'a','live','12345678','admin');throw new RuntimeException('Reused code accepted');}catch(ApiError $e){check($e->status===400,'Code cannot be reused');}
+echo "Device replacement regression checks passed\n";
