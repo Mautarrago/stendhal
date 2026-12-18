@@ -76,3 +76,26 @@ finEnsureAll($legacy);
 check(standardPlan($legacy['companies']['small']),'Plano grátis adotado para empresa sem cobrança com até duas TVs');
 check(!standardPlan($legacy['companies']['large']),'Não bloqueia legado com mais de duas TVs sem escolha');
 check(finPlan($legacy['companies']['custom'])['cents']===1200,'Preserva contrato explícito');
+
+
+// Legacy status must be recent, explicitly identify an active programmed file,
+// never override a detailed fault, and never resurrect a paused/expired entry.
+$eid=str_repeat('a',32);$mid=str_repeat('b',32);$vid=str_repeat('c',32);
+$old=['companies'=>['c'=>['id'=>'c','name'=>'Old browser','active'=>true]],'devices'=>[$vid=>['id'=>$vid,'company'=>'c','name'=>'TV','enabled'=>true,'last'=>time()]],'media'=>[$mid=>['id'=>$mid,'company'=>'c','name'=>'Foto antiga çã.png','mime'=>'image/png','bytes'=>25]],'entries'=>[$eid=>['id'=>$eid,'company'=>'c','media'=>$mid,'device'=>null,'start'=>null,'end'=>null,'duration'=>0,'order'=>1]]];
+$payload=['state'=>'reproduzindo: Foto antiga çã.png'];
+tvReport($old,$old['devices'][$vid],$payload);
+check(tvHealth($old,$old['devices'][$vid])['health']==='playing','Old positive playback report');
+check(tvHealth($old,$old['devices'][$vid])['report_source']==='legacy','Old source labeled');
+$old['devices'][$vid]['report']['at']=time()-91;
+check(tvHealth($old,$old['devices'][$vid])['health']==='unknown','Stale old report not accepted');
+$old['devices'][$vid]['last']=time()-91;
+check(tvHealth($old,$old['devices'][$vid])['health']==='offline','No recent contact remains an alert');
+$old['devices'][$vid]['last']=time();
+$old['entries'][$eid]['paused']=true;tvReport($old,$old['devices'][$vid],$payload);
+check(tvHealth($old,$old['devices'][$vid])['health']==='empty','Paused item does not falsely play');
+$old['entries'][$eid]['paused']=false;
+tvReport($old,$old['devices'][$vid],['state'=>'online']);
+check(tvHealth($old,$old['devices'][$vid])['health']==='unknown','Connectivity is not playback');
+tvReport($old,$old['devices'][$vid],$payload+['report'=>['kind'=>'fault','entry'=>$eid]]);
+check(tvHealth($old,$old['devices'][$vid])['health']==='fault','Explicit detailed fault beats legacy state');
+echo "Legacy monitor regression checks passed\n";

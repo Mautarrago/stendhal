@@ -74,16 +74,37 @@ function tvHealth(array $d,array $v): array {
  $entries=array_values(array_filter(tvEntries($d,$v),fn($e)=>$e['start']===null||$e['start']<=$now));
  $r=$v['report']??null;$fresh=is_array($r)&&($r['at']??0)>$now-90;$entry=null;
  if($fresh)foreach($entries as $e)if($e['id']===($r['entry']??'')){$entry=$e;break;}
- if(!$billing['allowed']&&$configured&&($d['companies'][$v['company']]['active']??false))$state='billing';elseif(!$enabled)$state='paused';elseif(!$online)$state='offline';elseif(!$entries)$state='empty';elseif(!$fresh)$state='unknown';elseif(($r['kind']??'')==='playing'&&$entry)$state='playing';elseif(($r['kind']??'')==='loading'&&$now-($r['since']??0)<60)$state='loading';else $state='fault';
- return ['online'=>$online,'health'=>$state,'expected'=>count($entries),'last'=>$v['last']??0,'report_at'=>$r['at']??0,'reported_entry'=>$entry['id']??null,'reported_name'=>$entry['filename']??null,'position'=>$r['position']??0,'enabled'=>$enabled,'configured_enabled'=>$configured,'billing'=>$billing,'reconnect'=>reconnectState($v)];
+ if(!$billing['allowed']&&$configured&&($d['companies'][$v['company']]['active']??false))$state='billing';elseif(!$enabled)$state='paused';elseif(!$online)$state='offline';elseif(!$entries)$state='empty';elseif(!$fresh||($r['kind']??'')==='unknown')$state='unknown';elseif(($r['kind']??'')==='playing'&&$entry)$state='playing';elseif(($r['kind']??'')==='loading'&&$now-($r['since']??0)<60)$state='loading';else $state='fault';
+ return ['online'=>$online,'health'=>$state,'expected'=>count($entries),'last'=>$v['last']??0,'report_at'=>$r['at']??0,'report_source'=>$fresh?($r['source']??'detailed'):null,'player_version'=>$v['player_version']??null,'reported_entry'=>$entry['id']??null,'reported_name'=>$entry['filename']??null,'position'=>$r['position']??0,'enabled'=>$enabled,'configured_enabled'=>$configured,'billing'=>$billing,'reconnect'=>reconnectState($v)];
 }
+/* The original web player sent only state="reproduzindo: filename".
+ * Accept its current report only when it unambiguously identifies an active
+ * programmed entry. A heartbeat alone, or an unknown file, never proves playback.
+ * Detailed reports take precedence and legacy reports are labeled in the UI. */
 function tvReport(array &$d,array $v,array $p): void {
- if(!isset($p['report'])||!is_array($p['report']))return;
- $r=$p['report'];$kind=$r['kind']??'unknown';if(!in_array($kind,['playing','loading','empty','fault','paused'],true))$kind='fault';
+ $now=time();$id=$v['id'];$version=$p['player_version']??null;
+ if(is_string($version)&&preg_match('/^[0-9]+(?:\.[0-9]+){1,3}$/D',$version)&&strlen($version)<=24)$d['devices'][$id]['player_version']=$version;
+ $source='detailed';$r=$p['report']??null;
+ if(!array_key_exists('report',$p)){
+  $source='legacy';$state=$p['state']??null;
+  if(!is_string($state))return;
+  $kind='unknown';$eid='';
+  if(str_starts_with($state,'reproduzindo: ')){
+   $name=substr($state,strlen('reproduzindo: '));
+   $matches=array_values(array_filter(tvEntries($d,$v),fn($e)=>$e['filename']===$name&&($e['start']===null||$e['start']<=$now)));
+   if(count($matches)===1){$kind='playing';$eid=$matches[0]['id'];}
+   elseif(count($matches)>1&&count(array_unique(array_column($matches,'media')))===1){$kind='playing';$eid=$matches[0]['id'];}
+  }elseif(in_array($state,['iniciando','carregando','sincronizando'],true))$kind='loading';
+  elseif($state==='sem programação')$kind='empty';
+  elseif($state==='pausada')$kind='paused';
+  elseif(in_array($state,['falha de mídia','falha de sincronização'],true))$kind='fault';
+  $r=['kind'=>$kind,'entry'=>$eid,'position'=>0];
+ }elseif(!is_array($r))return;
+ $kind=$r['kind']??'unknown';if(!in_array($kind,['playing','loading','empty','fault','paused','unknown'],true))$kind='fault';
  $eid=is_string($r['entry']??null)?$r['entry']:'';
- if($kind==='playing'){ $ok=false;foreach(tvEntries($d,$v) as $e)if($e['id']===$eid&&($e['start']===null||$e['start']<=time())){$ok=true;break;}if(!$ok)$kind='fault';}
- $prev=$d['devices'][$v['id']]['report']??[];$since=($prev['kind']??'')===$kind?($prev['since']??time()):time();
- $d['devices'][$v['id']]['report']=['kind'=>$kind,'entry'=>preg_match('/^[a-f0-9]{32}$/D',$eid)?$eid:'','at'=>time(),'since'=>$since,'position'=>max(0,min(86400,is_numeric($r['position']??null)?(float)$r['position']:0))];
+ if($kind==='playing'){ $ok=false;foreach(tvEntries($d,$v) as $e)if($e['id']===$eid&&($e['start']===null||$e['start']<=$now)){$ok=true;break;}if(!$ok)$kind='fault';}
+ $prev=$d['devices'][$id]['report']??[];$since=($prev['kind']??'')===$kind?($prev['since']??$now):$now;
+ $d['devices'][$id]['report']=['kind'=>$kind,'entry'=>preg_match('/^[a-f0-9]{32}$/D',$eid)?$eid:'','at'=>$now,'since'=>$since,'position'=>max(0,min(86400,is_numeric($r['position']??null)?(float)$r['position']:0)),'source'=>$source];
 }
 function previewDevice(array $d,string $id): array {
  $u=user($d);$v=$d['devices'][$id]??null;if(!$v||!$v['company']||!empty($v['archived']))fail('TV não encontrada.',404);company($d,$u,$v['company']);return $v;

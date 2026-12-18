@@ -31,6 +31,22 @@ dashboard=await request('dashboard',{company});assert.equal(dashboard.entries[0]
 await request('entry_pause',{company,id,paused:false});
 await request('media_rename',{company,id:media.id,name:'Oferta almoço'});
 sync=await request('sync',{token:tv.token},{admin:false});assert.equal(sync.entries[0].filename,'Oferta almoço');
+// Same payload as the original v1/v2 web player: no detailed report.
+const oldStatus='reproduzindo: Oferta almoço';
+await request('heartbeat',{token:tv.token,state:oldStatus},{admin:false});
+let health=(await request('monitor&company='+company)).devices[0];
+assert.equal(health.health,'playing');assert.equal(health.report_source,'legacy');assert.equal(health.reported_entry,id);
+let legacyOps=await request('operations',{});
+assert.equal(legacyOps.companies.find(x=>x.id===company).alerts,0);
+await request('sync',{token:tv.token,state:'reproduzindo: Arquivo não programado'},{admin:false});
+health=(await request('monitor&company='+company)).devices[0];assert.equal(health.health,'unknown');
+await request('heartbeat',{token:tv.token,state:oldStatus,report:{kind:'fault',entry:id},player_version:'3.2.2'},{admin:false});
+health=(await request('monitor&company='+company)).devices[0];assert.equal(health.health,'fault');assert.equal(health.report_source,'detailed');assert.equal(health.player_version,'3.2.2');
+await request('heartbeat',{token:tv.token,state:oldStatus,report:{kind:'playing',entry:id},player_version:'3.2.2'},{admin:false});
+health=(await request('monitor&company='+company)).devices[0];assert.equal(health.health,'playing');assert.equal(health.report_source,'detailed');
+await request('heartbeat',{token:tv.token,report:{kind:'fault',entry:id}},{admin:false});
+console.log('Legacy live playback: authenticated old status, valid programmed filename, correct alert counts, unknown file rejected and detailed reports authoritative.');
+
 await request('device_reconnect',{company,id:dashboard.devices[0].id});
 sync=await request('sync',{token:tv.token},{admin:false});assert.ok(sync.command.id);
 await request('finance_plan',{company,price:'39,90',day:31});
@@ -45,3 +61,4 @@ await request('news_save',{news_general:'1',minutes_general:10,news_sports:'1',m
 const ops=await request('operations',{});
 assert.equal(ops.house_ad.weather_seconds,30);assert.equal(ops.news_config.length,2);
 console.log('HTTP integration checks passed (setup, isolation, pair, upload, pause, rename, reconnect, finance, news/config)');
+
