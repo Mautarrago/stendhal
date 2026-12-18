@@ -16,6 +16,7 @@ function db(callable $fn, bool $write=false): mixed {
     try {
         $path=$dir.'/data.json';
         $d=is_file($path)?json_decode(file_get_contents($path),true,512,JSON_THROW_ON_ERROR):['users'=>[],'companies'=>[],'devices'=>[],'media'=>[],'entries'=>[],'attempts'=>[]];
+        if($write&&function_exists('finApplyPricingPolicy'))finApplyPricingPolicy($d);
         $result=$fn($d);
         if($write){ $tmp=tempnam($dir,'db-'); if(!$tmp) throw new RuntimeException('Falha de escrita.'); try { $s=json_encode($d,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR); if(file_put_contents($tmp,$s)!==strlen($s)) throw new RuntimeException('Falha de escrita.'); chmod($tmp,0600); if(!rename($tmp,$path)) throw new RuntimeException('Falha ao salvar.'); } finally { if(is_file($tmp)) unlink($tmp); } }
         return $result;
@@ -63,6 +64,7 @@ function respond(mixed $data): never {header('Content-Type: application/json; ch
 
 /* Standard prepaid plan: two free screens, each extra is R$5 / 30 days. */
 function standardPlan(array $company): bool {return ($company['billing']['kind']??'')==='prepaid';}
+function exemptPlan(array $company): bool {return ($company['billing']['kind']??'')==='exempt';}
 function companyScreenIds(array $d,string $c): array {
  $ids=[];foreach($d['devices']??[] as $id=>$v)if(($v['company']??null)===$c&&empty($v['archived']))$ids[]=(string)$id;
  return $ids;
@@ -78,6 +80,7 @@ function screenPaidUntil(array $d,string $company,string $id): int {
 }
 function screenBilling(array $d,array $v,?int $now=null): array {
  $now??=time();$c=(string)($v['company']??'');$id=(string)($v['id']??'');$company=$d['companies'][$c]??[];
+ if(exemptPlan($company))return ['type'=>'exempt','allowed'=>true,'paid_until'=>null,'until'=>null];
  if(!standardPlan($company))return ['type'=>'custom','allowed'=>true,'paid_until'=>null,'until'=>null];
  if(in_array($id,standardFreeIds($d,$c),true))return ['type'=>'free','allowed'=>true,'paid_until'=>null,'until'=>null];
  $paid=screenPaidUntil($d,$c,$id);$until=$paid?$paid+172800:0;

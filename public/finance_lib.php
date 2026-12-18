@@ -15,12 +15,32 @@ function finDate(mixed $d): string {
     return $d;
 }
 function finPlan(array $c): array {
- $standard=standardPlan($c);
- return ['kind'=>$standard?'prepaid':'custom','included'=>$standard?2:0,'cents'=>$standard?500:(int)($c['billing']['cents']??0),'day'=>(int)($c['billing']['day']??10)];
+ $standard=standardPlan($c);$exempt=exemptPlan($c);
+ return ['kind'=>$exempt?'exempt':($standard?'prepaid':'custom'),'included'=>$standard?2:0,'cents'=>$exempt?0:($standard?500:(int)($c['billing']['cents']??0)),'day'=>(int)($c['billing']['day']??10)];
 }
 function finCount(array $d,string $company): int {return count(companyScreenIds($d,$company));}
 function finEstimate(array $plan,int $count): int {return max(0,$count-$plan['included'])*$plan['cents'];}
 function finScreenInvoiceOpen(array $i): bool{return ($i['kind']??'')==='screen'&&empty($i['paid_on'])&&empty($i['voided_at']);}
+/* Fixed price policy, applied once to existing data; the first company created by the ADM is owned by the ADM. */
+function finApplyPricingPolicy(array &$d,?int $now=null): void {
+ $now??=time();
+ $settings=$d['billing_settings']??[];$owner=(string)($settings['owner_company']??'');
+ $initialized=!empty($settings['pricing_policy_325']);
+ if($initialized&&$owner!=='')return;
+ if($owner==='')foreach($d['companies']??[] as $id=>$company)if(empty($company['self_service'])){$owner=(string)$id;break;}
+ if($initialized&&$owner==='')return;
+ $d['billing_settings']=array_merge($settings,['pricing_policy_325'=>true,'owner_company'=>$owner]);
+ foreach($d['companies']??[] as $id=>$company){
+  $old=$company['billing']??[];$wanted=(string)$id===$owner?'exempt':'prepaid';
+  if(($old['kind']??'')!==$wanted){
+   if($old&&!isset($company['billing_before_325']))$d['companies'][$id]['billing_before_325']=$old;
+   $d['companies'][$id]['billing']=$wanted==='exempt'?['kind'=>'exempt','day'=>(int)($old['day']??10)]:['kind'=>'prepaid','day'=>(int)($old['day']??10),'free_ids'=>$old['free_ids']??[]];
+  }
+  foreach($d['invoices']??[] as $key=>$invoice)if(($invoice['company']??'')===(string)$id&&empty($invoice['paid_on'])&&empty($invoice['voided_at'])&&($wanted==='exempt'||($invoice['kind']??'')!=='screen')){
+   $d['invoices'][$key]['voided_at']=$now;$d['invoices'][$key]['void_reason']='Correção da política de mensalidade';
+  }
+ }
+}
 function finEnsureCompany(array &$d,string $c,?int $now=null): int {
  $now??=time();$company=$d['companies'][$c]??[];if(!$company)return 0;
  $ids=companyScreenIds($d,$c);
@@ -95,9 +115,16 @@ function finAction(array &$d,array $u,string $action,array $p): array {
             if(!isset($d['companies'][$c]))fail('Empresa não encontrada.',404);
             $day=filter_var($p['day']??null,FILTER_VALIDATE_INT);
             if($day===false||$day<1||$day>31)fail('Vencimento de 1 a 31.');
-            $kind=$p['kind']??'custom';if(!in_array($kind,['custom','prepaid'],true))fail('Plano inválido.');
+            $kind=$p['kind']??'prepaid';if(!in_array($kind,['custom','prepaid','exempt'],true))fail('Plano inválido.');
+            if(!empty($d['billing_settings']['pricing_policy_325'])){
+             $expected=$c===($d['billing_settings']['owner_company']??'')?'exempt':'prepaid';
+             if($kind!==$expected)fail('Plano fixo: primeira empresa do ADM isenta; demais, duas TVs grátis e R$ 5 por extra.');
+            }
             $old=$d['companies'][$c]['billing']??[];
-            $d['companies'][$c]['billing']=$kind==='prepaid'?['kind'=>'prepaid','day'=>$day,'free_ids'=>$old['free_ids']??[]]:['kind'=>'custom','cents'=>finMoney($p['price']??null),'day'=>$day];
+            $d['companies'][$c]['billing']=$kind==='prepaid'?['kind'=>'prepaid','day'=>$day,'free_ids'=>$old['free_ids']??[]]:($kind==='exempt'?['kind'=>'exempt','day'=>$day]:['kind'=>'custom','cents'=>finMoney($p['price']??null),'day'=>$day]);
+            if($kind!=='custom')foreach($d['invoices']??[] as $key=>$invoice)if($invoice['company']===$c&&($invoice['kind']??'')!=='screen'&&empty($invoice['paid_on'])&&empty($invoice['voided_at'])){
+                $d['invoices'][$key]['voided_at']=time();$d['invoices'][$key]['void_reason']='Plano atualizado pelo administrador';
+            }
             finEnsureCompany($d,$c);break;
         case 'finance_free_screens':
             if(!isset($d['companies'][$c])||!standardPlan($d['companies'][$c]))fail('Plano incompatível.');

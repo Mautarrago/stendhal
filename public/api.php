@@ -52,7 +52,7 @@ if($a==='brand_upload'){
 if($a==='upload'){
  db(function($d)use($p){company($d,user($d),(string)($p['company']??''));});$f=$_FILES['file']??null;if(!$f||$f['error']!==UPLOAD_ERR_OK)fail('Falha no envio. Verifique o limite PHP.');if($f['size']>MAX_MEDIA||$f['size']<1)fail('Arquivo até 100 MB.');$mime=(new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);$allow=['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm'];if(!in_array($mime,$allow,true))fail('Formato não aceito. Use JPG, PNG, WEBP, GIF, MP4 ou WEBM.');$i=id();$path=storage().'/media/'.$i; if(!move_uploaded_file($f['tmp_name'],$path))fail('Falha ao armazenar.');chmod($path,0600);try{$out=db(function(&$d)use($p,$f,$i,$mime){$u=user($d);$c=company($d,$u,(string)($p['company']??''));$size=0;foreach($d['media'] as $m)if($m['company']===$c)$size+=$m['bytes'];foreach($d['trash']??[] as $t)if($t['company']===$c&&$t['kind']==='media')$size+=(int)($t['item']['bytes']??0);if($size+$f['size']>COMPANY_LIMIT)fail('Limite de armazenamento de 1 GB.');$d['media'][$i]=['id'=>$i,'company'=>$c,'name'=>substr(basename($f['name']),0,180),'mime'=>$mime,'bytes'=>$f['size']];return $d['media'][$i];},true);}catch(Throwable $e){unlink($path);throw $e;}respond($out);
 }
-if(in_array($a,['group_remove','device_delete','media_delete','entry_delete','change_password','trash_restore','device_repair'],true)||($a==='company_toggle'||$a==='user_toggle')&&!($p['enabled']??false))verifySensitive((string)($p['confirm_password']??''));
+if(in_array($a,['group_remove','change_password','trash_purge','device_repair'],true)||($a==='company_toggle'||$a==='user_toggle')&&!($p['enabled']??false))verifySensitive((string)($p['confirm_password']??''));
 if(in_array($a,['pair','device_repair'],true)){
  $allowed=db(function(&$d)use($p){$u=user($d);company($d,$u,(string)($p['company']??''));return rate($d,'pair-attempt:'.$u['id'],60,900);},true);
  if(!$allowed)fail('Muitas tentativas de vinculação. Aguarde alguns minutos.',429);
@@ -74,7 +74,7 @@ if($a==='news_save'){
  $d['news_config']=$rows;return ['ok'=>true];
 }
 if($a==='signup_update'){if($u['role']!=='admin')fail('Somente administrador.',403);$d['billing_settings']['signup_enabled']=(bool)($p['enabled']??false);return ['ok'=>true];}
-if($a==='company_create'){if($u['role']!=='admin')fail('Somente administrador.',403);$i=id();$d['companies'][$i]=['id'=>$i,'name'=>label($p['name']??null),'active'=>true,'city'=>trim((string)($p['city']??''))===''?'':label($p['city'],100),'region'=>trim((string)($p['region']??''))===''?'':label($p['region'],100),'segment'=>trim((string)($p['segment']??''))===''?'':label($p['segment'],80),'billing'=>['kind'=>'prepaid','day'=>10],'created_at'=>time()];return ['id'=>$i];}
+if($a==='company_create'){if($u['role']!=='admin')fail('Somente administrador.',403);$i=id();$d['companies'][$i]=['id'=>$i,'name'=>label($p['name']??null),'active'=>true,'city'=>trim((string)($p['city']??''))===''?'':label($p['city'],100),'region'=>trim((string)($p['region']??''))===''?'':label($p['region'],100),'segment'=>trim((string)($p['segment']??''))===''?'':label($p['segment'],80),'billing'=>['kind'=>'prepaid','day'=>10],'created_at'=>time(),'self_service'=>false];finApplyPricingPolicy($d);return ['id'=>$i];}
 $c=company($d,$u,(string)($p['company']??''));$i=(string)($p['id']??'');
 switch($a){
 case 'company_display':$d['companies'][$c]['display']=parseDisplay($p);break;
@@ -103,9 +103,10 @@ case 'device_reconnect':
  $d['devices'][$i]['reconnect']=['id'=>id(),'phase'=>'queued','requested'=>time(),'updated'=>time()];return ['ok'=>true,'phase'=>'queued'];
 case 'device_delete':
  $v=$d['devices'][$i]??null;if(!$v||$v['company']!==$c||!empty($v['archived']))fail('TV não encontrada.',404);
+ if(tvGroup($d,$v))fail('Retire a TV do grupo de exibição antes de excluir.');
  $removed=[];foreach($d['entries'] as $k=>$e)if($e['company']===$c&&$e['device']===$i){$removed[$k]=$e;unset($d['entries'][$k]);}
  archiveItem($d,$c,'device',$i,['enabled'=>$v['enabled']],$v['name'],$u['id'],$removed);
- if($g=tvGroup($d,$v))fail('Retire a TV do grupo de exibição antes de arquivar.');$d['devices'][$i]['archived']=true;$d['devices'][$i]['enabled']=false;finEnsureCompany($d,$c);break;
+ $d['devices'][$i]['archived']=true;$d['devices'][$i]['enabled']=false;finEnsureCompany($d,$c);break;
 case 'media_delete':if(($d['media'][$i]['company']??null)!==$c)fail('Mídia não encontrada.',404);foreach($d['entries'] as $e)if($e['media']===$i)fail('Remova a mídia da programação antes.');archiveItem($d,$c,'media',$i,$d['media'][$i],$d['media'][$i]['name'],$u['id']);unset($d['media'][$i]);break;
 case 'photo_duration':
  $n=filter_var($p['duration']??null,FILTER_VALIDATE_INT);if($n===false||!in_array($n,[0,5,10,15,20,30,60],true))fail('Tempo inválido.');
@@ -131,6 +132,24 @@ case 'media_rename':
  if(($d['media'][$i]['company']??null)!==$c)fail('Mídia não encontrada.',404);
  $d['media'][$i]['name']=label($p['name']??null,180);break;
 case 'entry_delete':if(($d['entries'][$i]['company']??null)!==$c)fail('Item não encontrado.',404);$e=$d['entries'][$i];archiveItem($d,$c,'entry',$i,$e,$d['media'][$e['media']]['name']??'Mídia',$u['id']);unset($d['entries'][$i]);break;
+case 'trash_purge':
+ $t=$d['trash'][$i]??null;if(!$t||$t['company']!==$c)fail('Item não encontrado.',404);
+ $target=$t['target'];if(!is_string($target)||!preg_match('/^[a-f0-9]{32}$/D',$target))fail('Item inválido.');
+ if($t['kind']==='device'){
+  $v=$d['devices'][$target]??null;if(!$v||$v['company']!==$c||empty($v['archived']))fail('TV indisponível.');
+  foreach($d['trash'] as $other)if($other['company']===$c&&$other['kind']==='entry'&&($other['item']['device']??null)===$target)fail('Exclua definitivamente os itens de programação desta TV que estão na lixeira primeiro.');
+  unset($d['devices'][$target]);
+ }elseif($t['kind']==='media'){
+  if(isset($d['media'][$target]))fail('A mídia está ativa.');
+  foreach($d['entries'] as $e)if($e['media']===$target)fail('A mídia ainda é utilizada.');
+  foreach($d['trash'] as $other){
+   if($other['company']!==$c)continue;
+   if($other['kind']==='entry'&&($other['item']['media']??null)===$target)fail('A mídia ainda está vinculada a uma programação na lixeira. Exclua essa programação definitivamente primeiro.');
+   if($other['kind']==='device')foreach($other['extra']??[] as $e)if(($e['media']??null)===$target)fail('A mídia ainda está vinculada a uma TV na lixeira. Resolva a programação da TV primeiro.');
+  }
+  unset($d['trash'][$i]);return ['ok'=>true,'purge_media'=>$target];
+ }elseif($t['kind']!=='entry')fail('Tipo inválido.');
+ unset($d['trash'][$i]);finEnsureCompany($d,$c);break;
 case 'trash_restore':
  $t=$d['trash'][$i]??null;if(!$t||$t['company']!==$c)fail('Item não encontrado.',404);$target=$t['target'];
  if($t['kind']==='media'){if(!is_file(storage().'/media/'.$target)||isset($d['media'][$target]))fail('Arquivo indisponível.');$d['media'][$target]=$t['item'];}
@@ -140,6 +159,10 @@ case 'trash_restore':
  unset($d['trash'][$i]);finEnsureCompany($d,$c);break;
 default:fail('Operação desconhecida.',404);
 }return ['ok'=>true];},true);
+if(isset($out['purge_media'])){
+ $file=storage().'/media/'.$out['purge_media'];unset($out['purge_media']);
+ if(is_file($file)&&!@unlink($file)){error_log('Falha na limpeza de mídia excluída permanentemente.');$out['warning']='O item foi removido, mas a limpeza do arquivo no servidor falhou. Fale com o administrador.';}
+}
 respond($out);
 } catch(ApiError $e){http_response_code($e->status);respond(['error'=>$e->getMessage()]);}catch(Throwable $e){error_log((string)$e);http_response_code(500);respond(['error'=>'Erro interno. Verifique o log e as permissões do servidor.']);}
 

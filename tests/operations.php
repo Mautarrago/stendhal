@@ -30,7 +30,7 @@ check(finMoney('1.2')===120,'Decimal de uma casa');
 check(finAction($fin,$actor,'finance_generate',['month'=>'2026-02'])['created']===1,'Só cliente ativo com TVs gera cobrança');
 check(finAction($fin,$actor,'finance_generate',['month'=>'2026-02'])['created']===0,'Não gera duplicidade');
 check($fin['invoices']['2026-02:a']['total']===7980&&$fin['invoices']['2026-02:a']['due']==='2026-02-28','Snapshot de dois aparelhos e vencimento ajustado');
-finAction($fin,$actor,'finance_plan',['company'=>'a','price'=>'50,00','day'=>10]);
+finAction($fin,$actor,'finance_plan',['company'=>'a','kind'=>'custom','price'=>'50,00','day'=>10]);
 check($fin['invoices']['2026-02:a']['total']===7980,'Mensalidade histórica preservada');
 finAction($fin,$actor,'finance_paid',['id'=>'2026-02:a','date'=>'2026-02-28']);
 finAction($fin,$actor,'finance_expense',['amount'=>'12,50','name'=>'Internet','date'=>'2026-02-27']);
@@ -124,3 +124,29 @@ foreach(['entries','groups','companies'] as $key)check($fixture[$key]===$before[
 check($fixture['devices']['live']['last']===0&&!isset($fixture['devices']['live']['report'],$fixture['devices']['live']['reconnect'],$fixture['devices']['live']['player_version']),'Monitor reset');
 try{replaceDevicePair($fixture,'a','live','12345678','admin');throw new RuntimeException('Reused code accepted');}catch(ApiError $e){check($e->status===400,'Code cannot be reused');}
 echo "Device replacement regression checks passed\n";
+
+$exempt=['companies'=>['x'=>['name'=>'Minha empresa','active'=>true,'billing'=>['kind'=>'exempt','day'=>10]]],'devices'=>[],'invoices'=>[]];
+for($i=0;$i<5;$i++)$exempt['devices']['x'.$i]=['id'=>'x'.$i,'company'=>'x','name'=>'TV '.$i,'enabled'=>true];
+check(finPlan($exempt['companies']['x'])['kind']==='exempt','ADM explicit exemption');
+check(finEnsureCompany($exempt,'x')===0&&finEstimate(finPlan($exempt['companies']['x']),5)===0,'Isenta com TVs ilimitadas');
+check(screenBilling($exempt,$exempt['devices']['x4'])['allowed'],'Isenta never blocks an extra');
+echo "Isenção explícita de empresa própria: cobrança zero e reprodução liberada.\n";
+
+$policy=['companies'=>[
+ 'client-before'=>['name'=>'Cliente anterior','active'=>true,'self_service'=>true,'billing'=>['cents'=>2990,'day'=>10]],
+ 'own'=>['name'=>'Bigao','active'=>true,'billing'=>['cents'=>2990,'day'=>10]],
+ 'client-after'=>['name'=>'Cliente posterior','active'=>true,'billing'=>['kind'=>'custom','cents'=>2990,'day'=>10]]
+],'devices'=>[],'invoices'=>[
+ 'paid'=>['company'=>'own','total'=>8970,'paid_on'=>'2026-12-01'],
+ 'unpaid'=>['company'=>'client-after','total'=>8970,'paid_on'=>null]
+]];
+foreach(['client-before','own','client-after'] as $c)for($i=0;$i<3;$i++)$policy['devices'][$c.$i]=['id'=>$c.$i,'company'=>$c,'name'=>'TV '.$i,'enabled'=>true];
+finApplyPricingPolicy($policy);
+check($policy['billing_settings']['owner_company']==='own','First ADM-created company only');
+check(exemptPlan($policy['companies']['own'])&&finEstimate(finPlan($policy['companies']['own']),3)===0,'ADM no charge');
+check(standardPlan($policy['companies']['client-before'])&&standardPlan($policy['companies']['client-after']),'All other clients on fixed rate');
+check(finEstimate(finPlan($policy['companies']['client-after']),3)===500,'3 TVs = R$5');
+check($policy['invoices']['paid']['total']===8970&&empty($policy['invoices']['paid']['voided_at']),'Paid history intact');
+check(!empty($policy['invoices']['unpaid']['voided_at']),'Obsolete unpaid invoice voided');
+finApplyPricingPolicy($policy);check($policy['billing_settings']['owner_company']==='own','Policy idempotent');
+echo "Política: primeira empresa do ADM isenta, demais 2 TVs grátis + R$ 5 por extra.\n";
