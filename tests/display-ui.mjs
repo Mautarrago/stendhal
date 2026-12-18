@@ -13,6 +13,7 @@ async function req(a,p=null,{status=200,admin=true}={}){
 }
 const sign=await req('status');csrf=sign.csrf;await req('login',{email:'admin@example.invalid',password:'Example-test-password-only-123'});csrf=(await req('status')).csrf;
 const {id:company}=await req('company_create',{name:'Exibição teste',city:'Uruguaiana',region:'RS'});
+await req('finance_plan',{company,kind:'custom',price:'0',day:10});
 const tvs=[];for(let i=0;i<4;i++){const tv=await req('register',{}, {admin:false});await req('pair',{company,code:tv.code,name:'Painel '+(i+1)});tvs.push(tv);}
 let dash=await req('dashboard',{company});const members=dash.devices.map(v=>v.id);
 const profile=mode=>({mode,news:'1',weather:'1',ad:'1',interval_minutes:1,duration:5});
@@ -66,4 +67,5 @@ try{
  const brandPage=await browser.newPage({viewport:{width:640,height:360}});await brandPage.addInitScript(token=>{localStorage.setItem('midia-v1:/player.html',JSON.stringify({token,manifest:null}));},tvs[0].token);await brandPage.route('**/api.php?a=sync',async route=>{const response=await route.fetch();const v=await response.json();if(v.group)v.group.epoch_ms=v.server_ms-61000;await route.fulfill({response,json:v});});await brandPage.goto(root+'/player.html');await brandPage.waitForFunction(()=>!document.querySelector('#full-brand').hidden&&document.querySelector('#full-brand img').naturalWidth>0,{},{timeout:25000});await brandPage.close();
  console.log('Display checks passed: inherited/individual modes, institutional upload, synchronized timeline, wall quadrants and mirror on 4 player windows, illustrated mobile controls.');
 }finally{await browser.close();}
+
 

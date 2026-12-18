@@ -39,18 +39,43 @@ function input(): array {if(str_contains($_SERVER['CONTENT_TYPE']??'','applicati
 function dt(mixed $v): ?int {if($v===null||$v==='')return null;if(!is_string($v))fail('Data inválida.');$x=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$v); if(!$x||$x->format('Y-m-d\TH:i')!==$v)fail('Data inválida.');return $x->getTimestamp();}
 function respond(mixed $data): never {header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);exit;}
 
+/* Standard prepaid plan: two free screens, each extra is R$5 / 30 days. */
+function standardPlan(array $company): bool {return ($company['billing']['kind']??'')==='prepaid';}
+function companyScreenIds(array $d,string $c): array {
+ $ids=[];foreach($d['devices']??[] as $id=>$v)if(($v['company']??null)===$c&&empty($v['archived']))$ids[]=(string)$id;
+ return $ids;
+}
+function standardFreeIds(array $d,string $c): array {
+ $ids=companyScreenIds($d,$c);$chosen=[];
+ foreach($d['companies'][$c]['billing']['free_ids']??[] as $id)if(in_array($id,$ids,true)&&!in_array($id,$chosen,true)&&count($chosen)<2)$chosen[]=$id;
+ foreach($ids as $id)if(count($chosen)<2&&!in_array($id,$chosen,true))$chosen[]=$id;
+ return $chosen;
+}
+function screenPaidUntil(array $d,string $company,string $id): int {
+ $until=0;foreach($d['invoices']??[] as $invoice)if(($invoice['kind']??'')==='screen'&&$invoice['company']===$company&&($invoice['device']??'')===$id&&!empty($invoice['paid_on'])&&empty($invoice['voided_at']))$until=max($until,(int)($invoice['coverage_end']??0));return $until;
+}
+function screenBilling(array $d,array $v,?int $now=null): array {
+ $now??=time();$c=(string)($v['company']??'');$id=(string)($v['id']??'');$company=$d['companies'][$c]??[];
+ if(!standardPlan($company))return ['type'=>'custom','allowed'=>true,'paid_until'=>null,'until'=>null];
+ if(in_array($id,standardFreeIds($d,$c),true))return ['type'=>'free','allowed'=>true,'paid_until'=>null,'until'=>null];
+ $paid=screenPaidUntil($d,$c,$id);$until=$paid?$paid+172800:0;
+ $type=!$paid?'pending':($now<$paid?'active':($now<$until?'grace':'blocked'));
+ return ['type'=>$type,'allowed'=>$now<$until,'paid_until'=>$paid?:null,'until'=>$until?:null];
+}
+function tvBillingAllowed(array $d,array $v): bool{return screenBilling($d,$v)['allowed'];}
+
 function tvEntries(array $d,array $v): array {
  $group=tvGroup($d,$v);
  $entries=[];foreach($d['entries'] as $e)if(empty($e['paused'])&&$e['company']===$v['company']&&((!$e['device']&&($group||($v['playlist_mode']??'shared_plus')!=='own'))||(!$group&&$e['device']===$v['id']))&&isset($d['media'][$e['media']])&&($e['end']===null||$e['end']>time())){$m=$d['media'][$e['media']];$entries[]=array_merge($e,['mime'=>$m['mime'],'filename'=>$m['name'],'bytes'=>$m['bytes']]);}
  usort($entries,fn($x,$y)=>[$x['order'],$x['id']]<=>[$y['order'],$y['id']]);return $entries;
 }
 function tvHealth(array $d,array $v): array {
- $now=time();$enabled=$v['enabled']&&($d['companies'][$v['company']]['active']??false);$online=($v['last']??0)>$now-90;
+ $now=time();$configured=(bool)$v['enabled'];$billing=screenBilling($d,$v,$now);$enabled=$configured&&($d['companies'][$v['company']]['active']??false)&&$billing['allowed'];$online=($v['last']??0)>$now-90;
  $entries=array_values(array_filter(tvEntries($d,$v),fn($e)=>$e['start']===null||$e['start']<=$now));
  $r=$v['report']??null;$fresh=is_array($r)&&($r['at']??0)>$now-90;$entry=null;
  if($fresh)foreach($entries as $e)if($e['id']===($r['entry']??'')){$entry=$e;break;}
- if(!$enabled)$state='paused';elseif(!$online)$state='offline';elseif(!$entries)$state='empty';elseif(!$fresh)$state='unknown';elseif(($r['kind']??'')==='playing'&&$entry)$state='playing';elseif(($r['kind']??'')==='loading'&&$now-($r['since']??0)<60)$state='loading';else $state='fault';
- return ['online'=>$online,'health'=>$state,'expected'=>count($entries),'last'=>$v['last']??0,'report_at'=>$r['at']??0,'reported_entry'=>$entry['id']??null,'reported_name'=>$entry['filename']??null,'position'=>$r['position']??0,'enabled'=>$enabled,'reconnect'=>reconnectState($v)];
+ if(!$billing['allowed']&&$configured&&($d['companies'][$v['company']]['active']??false))$state='billing';elseif(!$enabled)$state='paused';elseif(!$online)$state='offline';elseif(!$entries)$state='empty';elseif(!$fresh)$state='unknown';elseif(($r['kind']??'')==='playing'&&$entry)$state='playing';elseif(($r['kind']??'')==='loading'&&$now-($r['since']??0)<60)$state='loading';else $state='fault';
+ return ['online'=>$online,'health'=>$state,'expected'=>count($entries),'last'=>$v['last']??0,'report_at'=>$r['at']??0,'reported_entry'=>$entry['id']??null,'reported_name'=>$entry['filename']??null,'position'=>$r['position']??0,'enabled'=>$enabled,'configured_enabled'=>$configured,'billing'=>$billing,'reconnect'=>reconnectState($v)];
 }
 function tvReport(array &$d,array $v,array $p): void {
  if(!isset($p['report'])||!is_array($p['report']))return;
@@ -100,7 +125,7 @@ function operationalSummary(array $d): array {
  foreach($d['entries'] as $e)$byCompany[$e['company']][]=$e;
  $devices=[];
  foreach($d['devices'] as $v){$c=$v['company']??'';if(!isset($companies[$c])||!empty($v['archived']))continue;
-  $scope=['companies'=>$d['companies'],'media'=>$d['media'],'entries'=>$byCompany[$c]??[],'groups'=>$d['groups']??[],'news_config'=>$d['news_config']??null,'house_ad'=>$d['house_ad']??[]];
+  $scope=['companies'=>$d['companies'],'media'=>$d['media'],'entries'=>$byCompany[$c]??[],'groups'=>$d['groups']??[],'news_config'=>$d['news_config']??null,'house_ad'=>$d['house_ad']??[],'devices'=>$d['devices']??[],'invoices'=>$d['invoices']??[]];
   $city=$v['city']??'Uruguaiana';$region=$v['state_region']??'Rio Grande do Sul';
   $h=tvHealth($scope,$v);$devices[]=['id'=>$v['id'],'name'=>$v['name'],'company'=>$c,'company_name'=>$companies[$c]['name'],'segment'=>$companies[$c]['segment'],'city'=>$city,'region'=>$region,'display'=>effectiveDisplay($d,$v),'group'=>tvGroup($d,$v)]+$h;
   $companies[$c]['tv_count']++;if($h['online'])$companies[$c]['online']++;if($h['health']==='playing')$companies[$c]['playing']++;if($h['enabled']&&$h['health']!=='playing')$companies[$c]['alerts']++;
@@ -166,4 +191,5 @@ function groupSave(array &$d,string $company,array $p): array {
 function playbackSettings(array $d,array $v): array {
  $group=tvGroup($d,$v);return ['display'=>effectiveDisplay($d,$v),'group'=>$group,'server_ms'=>(int)floor(microtime(true)*1000),'orientation'=>$group&&$group['mode']==='wall'?'horizontal':($v['orientation']??'horizontal'),'fit'=>$group&&$group['mode']==='wall'?'cover':($v['fit']??'contain'),'mute'=>$group?true:($v['mute']??true)];
 }
+
 

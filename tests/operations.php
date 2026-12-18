@@ -44,3 +44,29 @@ echo "Finance and media pause regression checks passed\n";
 check(newsConfig([])===[['id'=>'general','minutes'=>10]],'Configuração antiga preservada');
 check(newsConfig(['news_config'=>[['id'=>'sports','minutes'=>10],['id'=>'invalid','minutes'=>8]]])===[['id'=>'sports','minutes'=>10]],'Somente fontes permitidas');
 check(houseConfig([])['weather_seconds']===60&&houseConfig([])['ad_seconds']===15,'Preserva intervalo anterior');
+
+
+
+// Prepaid screen rights: two free for life, extras require a paid 30-day term;
+// each extra has exactly two days of grace, independent of the others.
+$now=time();$d=['companies'=>['c'=>['name'=>'Prepaid','active'=>true,'billing'=>['kind'=>'prepaid','day'=>10]]],'devices'=>[],'invoices'=>[]];
+foreach(['first','second','third','fourth'] as $id)$d['devices'][$id]=['id'=>$id,'company'=>'c','name'=>$id,'enabled'=>true];
+check(finEstimate(finPlan($d['companies']['c']),4)===1000,'Two extras cost R$10');
+check(finEstimate(finPlan($d['companies']['c']),2)===0,'Two free forever');
+check(finEnsureCompany($d,'c',$now)===2&&finEnsureCompany($d,'c',$now)===0,'One activation invoice for each unpaid extra, no duplicates');
+check(screenBilling($d,$d['devices']['first'],$now)['type']==='free','First free');
+check(screenBilling($d,$d['devices']['second'],$now)['allowed'],'Second free');
+check(!screenBilling($d,$d['devices']['third'],$now)['allowed'],'Initial extra blocked until payment');
+$ids=array_keys($d['invoices']);finAction($d,$actor,'finance_paid_batch',['company'=>'c','ids'=>$ids,'date'=>date('Y-m-d')]);
+$end=screenPaidUntil($d,'c','third');check($end>=$now+2591999,'30-day payment grants 30 days');
+check(screenBilling($d,$d['devices']['third'],$end-1)['type']==='active','Paid term');
+check(screenBilling($d,$d['devices']['third'],$end)['type']==='grace','Two-day grace begins at expiry');
+check(screenBilling($d,$d['devices']['third'],$end+172799)['allowed'],'Last second of grace');
+check(!screenBilling($d,$d['devices']['third'],$end+172800)['allowed'],'Blocks at exactly two days');
+check(screenBilling($d,$d['devices']['first'],$end+999999)['allowed'],'Free screen always stays allowed');
+check(finEnsureCompany($d,'c',max($end,screenPaidUntil($d,'c','fourth'))-259200)===2,'Create individual renewals three days before expiry');
+check(finEnsureCompany($d,'c',max($end,screenPaidUntil($d,'c','fourth'))-200000)===0,'No duplicate renewal');
+$thirdOld=$ids[0];finAction($d,$actor,'finance_unpay',['id'=>$thirdOld]);
+check(!screenBilling($d,$d['devices']['third'],time())['allowed'],'Reversal locks only this extra');
+check(screenBilling($d,$d['devices']['fourth'],time())['allowed'],'Other paid screen unaffected');
+echo "Prepaid screen billing, expiry, free rights and payment regression checks passed\n";
