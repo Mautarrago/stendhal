@@ -60,6 +60,12 @@ if($a==='company_create'){if($u['role']!=='admin')fail('Somente administrador.',
 $c=company($d,$u,(string)($p['company']??''));$i=(string)($p['id']??'');
 switch($a){
 case 'company_display':if($u['role']!=='admin')fail('Somente administrador.',403);$d['companies'][$c]['display']=parseDisplay($p);break;
+case 'device_playlist':
+ if(($d['devices'][$i]['company']??null)!==$c||!empty($d['devices'][$i]['archived']))fail('TV não encontrada.',404);
+ if(tvGroup($d,$d['devices'][$i]))fail('TV em grupo usa programação compartilhada.');
+ $mode=$p['playlist_mode']??'';
+ if(!in_array($mode,['shared_plus','own'],true))fail('Modo de programação inválido.');
+ $d['devices'][$i]['playlist_mode']=$mode;break;
 case 'device_display':if($u['role']!=='admin')fail('Somente administrador.',403);if(($d['devices'][$i]['company']??null)!==$c||!empty($d['devices'][$i]['archived']))fail('TV não encontrada.',404);if(($p['mode']??'')==='inherit')unset($d['devices'][$i]['display']);else $d['devices'][$i]['display']=parseDisplay($p);break;
 case 'group_save':if($u['role']!=='admin')fail('Somente administrador.',403);return groupSave($d,$c,$p);
 case 'group_remove':if($u['role']!=='admin')fail('Somente administrador.',403);if(($d['groups'][$i]['company']??null)!==$c)fail('Grupo não encontrado.',404);unset($d['groups'][$i]);break;
@@ -67,7 +73,7 @@ case 'company_update':if($u['role']!=='admin')fail('Somente administrador.',403)
 case 'company_toggle':if($u['role']!=='admin')fail('Somente administrador.',403);$d['companies'][$c]['active']=(bool)($p['enabled']??false);break;
 case 'user_create':if($u['role']!=='admin')fail('Somente administrador.',403);$e=email($p['email']??null);foreach($d['users'] as $x)if($x['email']===$e)fail('E-mail já usado.');$i=id();$d['users'][$i]=['id'=>$i,'email'=>$e,'password'=>password($p['password']??null),'role'=>'client','company'=>$c,'active'=>true];break;
 case 'user_toggle':if($u['role']!=='admin'||($d['users'][$i]['company']??null)!==$c)fail('Não autorizado.',403);$d['users'][$i]['active']=(bool)$p['enabled'];break;
-case 'pair':$code=(string)($p['code']??'');$found=null;foreach($d['devices'] as $k=>$v)if(!$v['company']&&$v['expires']>=time()&&$v['code']===$code)$found=$k;if(!$found)fail('Código inválido ou expirado.');$d['devices'][$found]['company']=$c;$d['devices'][$found]['code']=null;$d['devices'][$found]['name']=label($p['name']??null);$d['devices'][$found]['city']=($d['companies'][$c]['city']??'')?:'Uruguaiana';$d['devices'][$found]['state_region']=($d['companies'][$c]['region']??'')?:'Rio Grande do Sul';break;
+case 'pair':$code=(string)($p['code']??'');$found=null;foreach($d['devices'] as $k=>$v)if(!$v['company']&&$v['expires']>=time()&&$v['code']===$code)$found=$k;if(!$found)fail('Código inválido ou expirado.');$d['devices'][$found]['company']=$c;$d['devices'][$found]['code']=null;$d['devices'][$found]['name']=label($p['name']??null);$d['devices'][$found]['city']=($d['companies'][$c]['city']??'')?:'Uruguaiana';$d['devices'][$found]['state_region']=($d['companies'][$c]['region']??'')?:'Rio Grande do Sul';return ['ok'=>true,'id'=>$found];
 case 'device_update':if(($d['devices'][$i]['company']??null)!==$c||!empty($d['devices'][$i]['archived']))fail('TV não encontrada.',404);$d['devices'][$i]['name']=label($p['name']??null);$d['devices'][$i]['city']=label($p['city']??'Uruguaiana',100);$d['devices'][$i]['state_region']=label($p['state_region']??'Rio Grande do Sul',100);if((tvGroup($d,$d['devices'][$i])['mode']??'')==='wall'&&($p['orientation']??'')==='vertical')fail('Desfaça o video wall antes de alterar a orientação.');$d['devices'][$i]['orientation']=($p['orientation']??'')==='vertical'?'vertical':'horizontal';$d['devices'][$i]['fit']=($p['fit']??'')==='cover'?'cover':'contain';$d['devices'][$i]['mute']=(bool)($p['mute']??true);$d['devices'][$i]['enabled']=(bool)($p['enabled']??true);break;
 case 'device_reconnect':
  if(($d['devices'][$i]['company']??null)!==$c)fail('TV não encontrada.',404);
@@ -115,3 +121,4 @@ default:fail('Operação desconhecida.',404);
 }return ['ok'=>true];},true);
 respond($out);
 } catch(ApiError $e){http_response_code($e->status);respond(['error'=>$e->getMessage()]);}catch(Throwable $e){error_log((string)$e);http_response_code(500);respond(['error'=>'Erro interno. Verifique o log e as permissões do servidor.']);}
+

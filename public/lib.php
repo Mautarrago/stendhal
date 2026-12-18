@@ -41,7 +41,7 @@ function respond(mixed $data): never {header('Content-Type: application/json; ch
 
 function tvEntries(array $d,array $v): array {
  $group=tvGroup($d,$v);
- $entries=[];foreach($d['entries'] as $e)if(empty($e['paused'])&&$e['company']===$v['company']&&(!$e['device']||(!$group&&$e['device']===$v['id']))&&isset($d['media'][$e['media']])&&($e['end']===null||$e['end']>time())){$m=$d['media'][$e['media']];$entries[]=array_merge($e,['mime'=>$m['mime'],'filename'=>$m['name'],'bytes'=>$m['bytes']]);}
+ $entries=[];foreach($d['entries'] as $e)if(empty($e['paused'])&&$e['company']===$v['company']&&((!$e['device']&&($group||($v['playlist_mode']??'shared_plus')!=='own'))||(!$group&&$e['device']===$v['id']))&&isset($d['media'][$e['media']])&&($e['end']===null||$e['end']>time())){$m=$d['media'][$e['media']];$entries[]=array_merge($e,['mime'=>$m['mime'],'filename'=>$m['name'],'bytes'=>$m['bytes']]);}
  usort($entries,fn($x,$y)=>[$x['order'],$x['id']]<=>[$y['order'],$y['id']]);return $entries;
 }
 function tvHealth(array $d,array $v): array {
@@ -166,3 +166,4 @@ function groupSave(array &$d,string $company,array $p): array {
 function playbackSettings(array $d,array $v): array {
  $group=tvGroup($d,$v);return ['display'=>effectiveDisplay($d,$v),'group'=>$group,'server_ms'=>(int)floor(microtime(true)*1000),'orientation'=>$group&&$group['mode']==='wall'?'horizontal':($v['orientation']??'horizontal'),'fit'=>$group&&$group['mode']==='wall'?'cover':($v['fit']??'contain'),'mute'=>$group?true:($v['mute']??true)];
 }
+

@@ -73,3 +73,7 @@
 #stage.wall .full-brand-description{font-size:clamp(28px,4.6vw,104px)}
 #stage.wall .full-brand-contact{font-size:clamp(30px,6vw,130px)}
 #overlay{z-index:6}#hint{z-index:7}
+
+/* Local pairing QR, displayed only while the TV is unpaired. */
+#pair-qr{width:min(29vh,240px);height:auto;aspect-ratio:1;display:block;margin:8px auto;image-rendering:pixelated;background:white;border-radius:3px}
+#pair-qr[hidden]{display:none!important}

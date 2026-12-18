@@ -23,6 +23,8 @@ await req('device_display',{company,id:members[0],...profile('complete'),news:fa
 await req('device_display',{company,id:members[0],mode:'inherit'});assert.equal((await synced())[0].display.mode,'full');
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xx8sAAAAASUVORK5CYII=','base64');
 const form=new FormData();form.set('company',company);form.set('file',new Blob([png],{type:'image/png'}),'wall.png');const m=await req('upload',form);await req('entry_save',{company,media:m.id,duration:10});await req('entry_save',{company,media:m.id,duration:15,device:members[0]});
+await req('device_playlist',{company,id:members[0],playlist_mode:'own'});manifests=await synced();assert.equal(manifests[0].entries.length,1);assert.equal(manifests[0].entries[0].device,members[0]);assert.ok(manifests.slice(1).every(x=>x.entries.length===1&&!x.entries[0].device));
+await req('device_playlist',{company,id:members[0],playlist_mode:'shared_plus'});assert.equal((await synced())[0].entries.length,2);
 await req('company_display',{company,...profile('brand')});
 const brand=new FormData();brand.set('file',new Blob([png],{type:'image/png'}),'marca.png');await req('brand_upload',brand);
 manifests=await synced();assert.ok(manifests.every(x=>x.display.mode==='brand'&&x.display.ad&&x.house_ad.image.id));
@@ -37,10 +39,11 @@ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-
 try{
  const admin=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  await admin.goto(root);await admin.getByLabel('E-mail').fill('admin@example.invalid');await admin.getByLabel('Senha',{exact:true}).fill('Example-test-password-only-123');await admin.getByRole('button',{name:'Entrar',exact:true}).click();
- await admin.locator('.gestor-tile[data-id=empresas]').click();await admin.locator('.company-title').filter({hasText:'Exibição teste'}).click();await admin.locator('.tabs [data-id=exibicao]').click();await admin.getByRole('heading',{name:'Modo de exibição da empresa'}).waitFor();
+ await admin.locator('#homeCompanyList .company-title').filter({hasText:'Exibição teste'}).click();await admin.locator('.local-tile[data-id=tvs]').click();await admin.locator('.local-tile[data-id=shared]').click();await admin.locator('.display-settings summary').click();
  assert.equal(await admin.locator('.display-profile').first().locator('.mode-illustration').count(),3);
  assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
- await admin.locator('.display-group summary').filter({hasText:'Painel 2×2'}).click();assert.ok(await admin.locator('.display-group[open] .mode-illustration').count()>=3);
+ await admin.getByRole('button',{name:'‹ Televisões',exact:true}).click();await admin.locator('.local-tile[data-id=grupos]').click();await admin.locator('.display-group summary').filter({hasText:'Painel 2×2'}).click();assert.ok(await admin.locator('.display-group[open] .mode-illustration').count()>=3);
+ const pairPage=await browser.newPage({viewport:{width:1280,height:720}});await pairPage.goto(root+'/player.html');await pairPage.locator('#pair-qr:not([hidden])').waitFor({timeout:15000});const qrCode=await pairPage.locator('#headline').innerText();assert.match(qrCode,/^\d{8}$/);assert.ok(await pairPage.locator('#pair-qr').evaluate(c=>c.width>=250&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===0&&v===0)));await pairPage.close();
  const pages=await Promise.all(tvs.map(async tv=>{const page=await browser.newPage({viewport:{width:640,height:360}});await page.addInitScript(token=>{if(!localStorage.getItem('midia-v1:/player.html'))localStorage.setItem('midia-v1:/player.html',JSON.stringify({token,manifest:null}));},tv.token);await page.goto(root+'/player.html');return page;}));
  await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#stage').classList.contains('wall')&&document.querySelector('#screen img')?.naturalWidth>0,{},{timeout:25000})));
  const layouts=await Promise.all(pages.map(page=>page.evaluate(()=>{const s=document.querySelector('#screen').getBoundingClientRect(),i=document.querySelector('#screen img').getBoundingClientRect();return {x:Math.round((s.left-i.left)/s.width),y:Math.round((s.top-i.top)/s.height),w:Math.round(i.width/s.width),h:Math.round(i.height/s.height),entry:document.querySelector('#screen').dataset.entry};})));
@@ -53,3 +56,4 @@ try{
  const brandPage=await browser.newPage({viewport:{width:640,height:360}});await brandPage.addInitScript(token=>{localStorage.setItem('midia-v1:/player.html',JSON.stringify({token,manifest:null}));},tvs[0].token);await brandPage.route('**/api.php?a=sync',async route=>{const response=await route.fetch();const v=await response.json();if(v.group)v.group.epoch_ms=v.server_ms-61000;await route.fulfill({response,json:v});});await brandPage.goto(root+'/player.html');await brandPage.waitForFunction(()=>!document.querySelector('#full-brand').hidden&&document.querySelector('#full-brand img').naturalWidth>0,{},{timeout:25000});await brandPage.close();
  console.log('Display checks passed: inherited/individual modes, institutional upload, synchronized timeline, wall quadrants and mirror on 4 player windows, illustrated mobile controls.');
 }finally{await browser.close();}
+
