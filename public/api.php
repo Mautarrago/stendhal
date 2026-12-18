@@ -3,6 +3,7 @@ declare(strict_types=1);
 require __DIR__.'/lib.php';
 require __DIR__.'/finance_lib.php';
 require __DIR__.'/sales_lib.php';
+require __DIR__.'/pix_lib.php';
 header('X-Content-Type-Options: nosniff');
 try {
 $a=$_GET['a']??''; $method=$_SERVER['REQUEST_METHOD']; $p=$method==='POST'?input():[];
@@ -17,7 +18,7 @@ if($a==='register'){
     $out=db(function(&$d)use($ip){if(!$d['users']||!rate($d,'register'.$ip,30,3600))return null;foreach($d['devices'] as $k=>$v)if(!$v['company']&&$v['expires']<time())unset($d['devices'][$k]);if(count($d['devices'])>=1000)return null;do{$code=(string)random_int(10000000,99999999);$taken=false;foreach($d['devices'] as $v)if($v['code']===$code)$taken=true;}while($taken);$t=token();$i=id();$d['devices'][$i]=['id'=>$i,'token'=>hashToken($t),'code'=>$code,'expires'=>time()+900,'company'=>null,'name'=>'TV','last'=>0,'state'=>'pendente','enabled'=>true];return ['token'=>$t,'code'=>$code,'expires'=>time()+900];},true);if(!$out)fail('Limite de pareamento. Tente mais tarde.',429);respond($out);
 }
 if($a==='sync'||$a==='heartbeat'){
-    $out=db(function(&$d)use($p,$a){$v=deviceByToken($d,(string)($p['token']??''));if(!$v)fail('Dispositivo não encontrado.',401);$i=$v['id'];if(!$v['company']){if($v['expires']<time())fail('Código expirado.',410);return ['paired'=>false,'code'=>$v['code'],'expires'=>$v['expires']];} $company=$d['companies'][$v['company']]??null;finEnsureCompany($d,$v['company']);$billing=screenBilling($d,$v);$enabled=$v['enabled']&&($company['active']??false)&&$billing['allowed'];$d['devices'][$i]['last']=time();$rawState=is_string($p['state']??null)?$p['state']:'sincronizando';preg_match('/^.{0,80}/us',$rawState,$statePrefix);$d['devices'][$i]['state']=$statePrefix[0]??'sincronizando';tvReport($d,$v,$p);reconnectAck($d,$v,$p);$command=$enabled?reconnectOffer($d['devices'][$i]):null;if(!$enabled)return ['paired'=>true,'enabled'=>false,'name'=>$v['name'],'reason'=>$billing['allowed']?'paused':'billing','server_ms'=>(int)round(microtime(true)*1000)];if($a==='heartbeat')return ['paired'=>true,'enabled'=>true,'command'=>$command,'billing_until'=>$billing['until']];$entries=tvEntries($d,$v);return ['paired'=>true,'enabled'=>true,'name'=>$v['name'],'city'=>$v['city']??'Uruguaiana','state_region'=>$v['state_region']??'Rio Grande do Sul','entries'=>$entries,'photo_duration'=>photoDefault($d,$v['company']),'house_ad'=>houseConfig($d),'command'=>$command,'billing_until'=>$billing['until']]+playbackSettings($d,$v);},true);respond($out);
+    $out=db(function(&$d)use($p,$a){$v=deviceByToken($d,(string)($p['token']??''));if(!$v)fail('Dispositivo não encontrado.',401);$i=$v['id'];if(!$v['company']){if($v['expires']<time())fail('Código expirado.',410);return ['paired'=>false,'code'=>$v['code'],'expires'=>$v['expires']];} $company=$d['companies'][$v['company']]??null;finEnsureCompany($d,$v['company']);$billing=screenBilling($d,$v);$enabled=$v['enabled']&&($company['active']??false)&&$billing['allowed'];$d['devices'][$i]['last']=time();$rawState=is_string($p['state']??null)?$p['state']:'sincronizando';preg_match('/^.{0,80}/us',$rawState,$statePrefix);$d['devices'][$i]['state']=$statePrefix[0]??'sincronizando';tvReport($d,$v,$p);reconnectAck($d,$v,$p);$command=$enabled?reconnectOffer($d['devices'][$i]):null;if(!$enabled)return ['paired'=>true,'enabled'=>false,'name'=>$v['name'],'reason'=>$billing['allowed']?'paused':($billing['type']==='commercial'?'commercial':'billing'),'server_ms'=>(int)round(microtime(true)*1000)];if($a==='heartbeat')return ['paired'=>true,'enabled'=>true,'command'=>$command,'billing_until'=>$billing['until']];$entries=tvEntries($d,$v);return ['paired'=>true,'enabled'=>true,'name'=>$v['name'],'city'=>$v['city']??'Uruguaiana','state_region'=>$v['state_region']??'Rio Grande do Sul','entries'=>$entries,'photo_duration'=>photoDefault($d,$v['company']),'house_ad'=>houseConfig($d),'command'=>$command,'billing_until'=>$billing['until']]+playbackSettings($d,$v);},true);respond($out);
 }
 startSession(); if(!hash_equals($_SESSION['csrf']??'!',(string)($p['csrf']??'')))fail('Sessão inválida. Atualize a página.',403);
 if($a==='setup'){
@@ -37,19 +38,26 @@ if($a==='signup'){
  if(isset($out['error']))fail($out['error'],$out['status']);session_regenerate_id(true);$_SESSION['uid']=$out['uid'];respond(['ok'=>true]);
 }
 if($a==='login'){
- $u=db(function(&$d)use($p,$ip){if(!rate($d,'login'.$ip,12,900))return null;$e=strtolower(trim((string)($p['email']??'')));foreach($d['users'] as $u)if($u['email']===$e&&$u['active']&&password_verify((string)($p['password']??''),$u['password'])&&($u['role']==='admin'||($d['companies'][$u['company']]['active']??false)))return $u;return null;},true);if(!$u)fail('Credenciais inválidas ou limite de tentativas.',401);session_regenerate_id(true);$_SESSION['uid']=$u['id'];respond(['ok'=>true]);
+ $u=db(function(&$d)use($p,$ip){if(!rate($d,'login'.$ip,12,900))return null;$e=strtolower(trim((string)($p['email']??'')));foreach($d['users'] as $u)if($u['email']===$e&&$u['active']&&password_verify((string)($p['password']??''),$u['password'])&&($u['role']==='admin'||(($d['companies'][$u['company']]['active']??false)&&!empty($d['companies'][$u['company']]['self_service']))))return $u;return null;},true);if(!$u)fail('Credenciais inválidas ou limite de tentativas.',401);session_regenerate_id(true);$_SESSION['uid']=$u['id'];respond(['ok'=>true]);
 }
 if($a==='logout'){$_SESSION=[];session_destroy();respond(['ok'=>true]);}
+if($a==='pix_configure'){
+ verifySensitive((string)($p['confirm_password']??''));db(function($d){if(user($d)['role']!=='admin')fail('Somente administrador.',403);});mpSaveConfig($p);respond(['ok'=>true]);
+}
+if(in_array($a,['pix_create','pix_check'],true)){
+ $u=db(fn($d)=>user($d));$id=(string)($p['id']??'');session_write_close();respond($a==='pix_create'?mpCreate($id,$u):mpCheck($id,$u));
+}
 if(str_starts_with($a,'sales_')){
  if(in_array($a,['sales_unpay','sales_invoice_void','sales_expense_void'],true))verifySensitive((string)($p['confirm_password']??''));
  respond(db(fn(&$d)=>salesAction($d,user($d),$a,$p),true));
 }
+if($a==='finance_home'){respond(db(function(&$d){$u=user($d);$c=$u['role']==='admin'?'':$u['company'];$m=date('Y-m');if($c===''){finEnsureAll($d);$platform=finSummary($d,$m);$sales=salesHome($d,'',$m);return ['platform'=>$platform,'sales'=>$sales,'month'=>$m];}return ['sales'=>salesHome($d,$c,$m),'month'=>$m];},true));}
 if($a==='finance'){respond(db(function(&$d)use($p){$u=user($d);if($u['role']!=='admin')fail('Somente administrador.',403);finEnsureAll($d);return finSummary($d,(string)($p['month']??date('Y-m')));},true));}
 if(str_starts_with($a,'finance_')){
  if(in_array($a,['finance_unpay','finance_void_expense'],true))verifySensitive((string)($p['confirm_password']??''));
  respond(db(fn(&$d)=>finAction($d,user($d),$a,$p),true));
 }
-if($a==='operations'){respond(db(function(&$d){$u=user($d);if($u['role']!=='admin')fail('Somente administrador.',403);finEnsureAll($d);return operationalSummary($d)+['billing_settings'=>$d['billing_settings']??[]];},true));}
+if($a==='operations'){respond(db(function(&$d){$u=user($d);if($u['role']!=='admin')fail('Somente administrador.',403);finEnsureAll($d);return operationalSummary($d)+['billing_settings'=>$d['billing_settings']??[],'pix_auto'=>mpConfigured()];},true));}
 if($a==='dashboard'){respond(db(function(&$d)use($p){$u=user($d);$cs=array_values(array_filter($d['companies'],fn($c)=>$u['role']==='admin'||$c['id']===$u['company']));$c=$p['company']??($cs[0]['id']??'');if($c){company($d,$u,$c);finEnsureCompany($d,$c);}$devices=[];foreach($d['devices'] as $v)if($c&&$v['company']===$c&&empty($v['archived'])){unset($v['token'],$v['code']);$v=array_merge($v,tvHealth($d,$v),['effective_display'=>effectiveDisplay($d,$v),'group'=>tvGroup($d,$v)]);$devices[]=$v;}return ['companies'=>$cs,'company'=>$c,'photo_duration'=>$c?photoDefault($d,$c):15,'house_ad'=>$u['role']==='admin'?houseConfig($d):null,'trash'=>$c?trashList($d,$c):[],'billing'=>$c?finCompanyDetails($d,$c):null,'devices'=>$devices,'groups'=>$c?groupList($d,$c):[],'media'=>array_values(array_filter($d['media'],fn($m)=>$c&&$m['company']===$c)),'entries'=>array_values(array_filter($d['entries'],fn($e)=>$c&&$e['company']===$c)),'users'=>array_values(array_map('publicUser',array_filter($d['users'],fn($x)=>$c&&$x['company']===$c)))];},true));}
 if($a==='brand_upload'){
  $f=$_FILES['file']??null;db(function($d){if(user($d)['role']!=='admin')fail('Somente administrador.',403);});if(!$f||$f['error']!==UPLOAD_ERR_OK||$f['size']<1||$f['size']>8*1024*1024)fail('Imagem até 8 MB.');$info=@getimagesize($f['tmp_name']);$mime=$info['mime']??'';if(!in_array($mime,['image/jpeg','image/png','image/webp'],true)||$info[0]>4096||$info[1]>4096)fail('Use JPG, PNG ou WEBP de até 4096 pixels por lado.');$i=id();$path=storage().'/media/brand-'.$i;if(!move_uploaded_file($f['tmp_name'],$path))fail('Falha ao armazenar.');chmod($path,0600);try{$old=db(function(&$d)use($i,$mime,$f){if(user($d)['role']!=='admin')fail('Somente administrador.',403);$old=$d['house_ad']['image']['id']??null;$d['house_ad']['image']=['id'=>$i,'mime'=>$mime,'bytes'=>$f['size']];$d['house_ad']['image_enabled']=true;return $old;},true);}catch(Throwable $e){@unlink($path);throw $e;}if(is_string($old)&&preg_match('/^[a-f0-9]{32}$/D',$old))@unlink(storage().'/media/brand-'.$old);respond(['ok'=>true]);
@@ -83,7 +91,7 @@ if($a==='company_create'){
  if($u['role']!=='admin')fail('Somente administrador.',403);
  $i=id();$price=finMoney($p['monthly_price']??'0');$day=filter_var($p['monthly_day']??10,FILTER_VALIDATE_INT);if($day===false||$day<1||$day>31)fail('Vencimento de 1 a 31.');
  $d['companies'][$i]=['id'=>$i,'name'=>label($p['name']??null),'active'=>true,'city'=>trim((string)($p['city']??''))===''?'':label($p['city'],100),'region'=>trim((string)($p['region']??''))===''?'':label($p['region'],100),'segment'=>trim((string)($p['segment']??''))===''?'':label($p['segment'],80),'billing'=>['kind'=>'exempt','day'=>10],'created_at'=>time(),'self_service'=>false];
- $d['sales']['@admin']??=['prices'=>[],'invoices'=>[],'expenses'=>[]];$d['sales']['@admin']['prices'][$i]=['cents'=>$price,'day'=>$day];
+ $d['sales']['@admin']??=['prices'=>[],'invoices'=>[],'expenses'=>[]];$d['sales']['@admin']['prices'][$i]=['cents'=>$price,'day'=>$day,'start_month'=>date('Y-m'),'created_on'=>date('Y-m-d')];
  return ['id'=>$i];
 }
 if($a==='subscriber_create'){
@@ -95,6 +103,12 @@ if($a==='subscriber_create'){
  $d['users'][$uid]=['id'=>$uid,'email'=>$e,'password'=>$hash,'role'=>'client','company'=>$c,'active'=>true];return ['id'=>$c,'user_id'=>$uid];
 }
 $c=company($d,$u,(string)($p['company']??''));$i=(string)($p['id']??'');
+if($a==='screen_due'){
+ if(empty($d['companies'][$c]['self_service']))fail('Plano incompatível.');
+ $day=filter_var($p['day']??null,FILTER_VALIDATE_INT);if(!in_array($day,[5,10,15],true))fail('Escolha dia 5, 10 ou 15.');
+ if($day!==finPlan($d['companies'][$c])['day'])foreach($d['invoices']??[] as $x)if($x['company']===$c&&($x['kind']??'')==='screen'&&(!empty($x['paid_on'])||!empty($x['pix']['key'])))fail('Vencimento fixado após o primeiro Pix.');
+ $d['companies'][$c]['billing']['day']=$day;return ['ok'=>true];
+}
 switch($a){
 case 'company_display':$d['companies'][$c]['display']=parseDisplay($p);break;
 case 'device_playlist':
@@ -108,7 +122,7 @@ case 'group_save':return groupSave($d,$c,$p);
 case 'group_remove':if(($d['groups'][$i]['company']??null)!==$c)fail('Grupo não encontrado.',404);unset($d['groups'][$i]);break;
 case 'company_update':if($u['role']!=='admin')fail('Somente administrador.',403);$d['companies'][$c]['name']=label($p['name']??null);foreach(['city'=>100,'region'=>100,'segment'=>80] as $k=>$max)$d['companies'][$c][$k]=trim((string)($p[$k]??''))===''?'':label($p[$k],$max);break;
 case 'company_toggle':if($u['role']!=='admin')fail('Somente administrador.',403);$d['companies'][$c]['active']=(bool)($p['enabled']??false);break;
-case 'user_create':if($u['role']!=='admin')fail('Somente administrador.',403);$e=email($p['email']??null);foreach($d['users'] as $x)if($x['email']===$e)fail('E-mail já usado.');$i=id();$d['users'][$i]=['id'=>$i,'email'=>$e,'password'=>password($p['password']??null),'role'=>'client','company'=>$c,'active'=>true];break;
+case 'user_create':fail('Cadastre usuários independentes pelo painel inicial.',403);
 case 'user_toggle':if($u['role']!=='admin'||($d['users'][$i]['company']??null)!==$c)fail('Não autorizado.',403);$d['users'][$i]['active']=(bool)$p['enabled'];break;
 case 'pair':finEnsureCompany($d,$c);if($u['role']!=='admin'&&standardPlan($d['companies'][$c])&&finCount($d,$c)>=2&&($p['accept_extra']??'')!=='1')fail('Confirme o plano de R$ 5 por 30 dias para a tela extra.');$code=(string)($p['code']??'');$found=null;foreach($d['devices'] as $k=>$v)if(!$v['company']&&$v['expires']>=time()&&$v['code']===$code)$found=$k;if(!$found)fail('Código inválido ou expirado.');$d['devices'][$found]['company']=$c;$d['devices'][$found]['code']=null;$d['devices'][$found]['name']=label($p['name']??null);$d['devices'][$found]['city']=($d['companies'][$c]['city']??'')?:'Uruguaiana';$d['devices'][$found]['state_region']=($d['companies'][$c]['region']??'')?:'Rio Grande do Sul';$d['devices'][$found]['paired_at']=time();finEnsureCompany($d,$c);return ['ok'=>true,'id'=>$found];
 case 'device_repair':

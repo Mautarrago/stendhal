@@ -16,7 +16,7 @@ function finDate(mixed $d): string {
 }
 function finPlan(array $c): array {
  $standard=standardPlan($c);$exempt=exemptPlan($c);
- return ['kind'=>$exempt?'exempt':($standard?'prepaid':'custom'),'included'=>$standard?2:0,'cents'=>$exempt?0:($standard?500:(int)($c['billing']['cents']??0)),'day'=>(int)($c['billing']['day']??10)];
+ return ['kind'=>$exempt?'exempt':($standard?'prepaid':'custom'),'included'=>$standard?2:0,'cents'=>$exempt?0:($standard?500:(int)($c['billing']['cents']??0)),'day'=>$standard?(in_array((int)($c['billing']['day']??10),[5,10,15],true)?(int)$c['billing']['day']:10):(int)($c['billing']['day']??10)];
 }
 function finCount(array $d,string $company): int {return count(companyScreenIds($d,$company));}
 function finEstimate(array $plan,int $count): int {return max(0,$count-$plan['included'])*$plan['cents'];}
@@ -55,8 +55,8 @@ function finEnsureCompany(array &$d,string $c,?int $now=null): int {
  foreach($extra as $device){
   if(isset($pending[$device]))continue;
   $paid=screenPaidUntil($d,$c,$device);if($paid>$now+259200)continue;
-  $id='screen:'.id();$due=$paid?:$now;
-  $d['invoices'][$id]=['id'=>$id,'kind'=>'screen','company'=>$c,'device'=>$device,'device_name'=>$d['devices'][$device]['name']??'TV','name'=>$company['name'],'month'=>date('Y-m',$now),'count'=>1,'unit'=>500,'total'=>500,'due'=>date('Y-m-d',$due),'due_at'=>$due,'paid_on'=>null,'created_at'=>$now,'created_by'=>'system'];
+  $id='screen:'.id();$due=$paid?:$now;$fixed=!empty($company['self_service']);$dueDate=date('Y-m-d',$fixed&&$paid?$paid-1:$due);
+  $d['invoices'][$id]=['id'=>$id,'kind'=>'screen','company'=>$c,'device'=>$device,'device_name'=>$d['devices'][$device]['name']??'TV','name'=>$company['name'],'month'=>substr($dueDate,0,7),'count'=>1,'unit'=>500,'total'=>500,'due'=>$dueDate,'due_at'=>$due,'paid_on'=>null,'created_at'=>$now,'created_by'=>'system'];
   $made++;
  }
  return $made;
@@ -69,28 +69,43 @@ function finCompanyDetails(array $d,string $c): array {
  usort($invoices,fn($a,$b)=>[$b['created_at'],$b['id']]<=>[$a['created_at'],$a['id']]);
  $pending=array_values(array_filter($invoices,fn($i)=>empty($i['paid_on'])));
  $pendingTotal=array_sum(array_column($pending,'total'));
- return $plan+['count'=>$n,'estimate'=>finEstimate($plan,$n),'screens'=>$screens,'pending'=>$pending,'pending_total'=>$pendingTotal,'history'=>array_slice($invoices,0,30),'free_ids'=>standardFreeIds($d,$c),'pix_key'=>$d['billing_settings']['pix_key']??'','pix_name'=>$d['billing_settings']['pix_name']??''];
+ return $plan+['count'=>$n,'estimate'=>finEstimate($plan,$n),'screens'=>$screens,'pending'=>$pending,'pending_total'=>$pendingTotal,'history'=>array_slice($invoices,0,30),'free_ids'=>standardFreeIds($d,$c),'pix_key'=>$d['billing_settings']['pix_key']??'','pix_name'=>$d['billing_settings']['pix_name']??'','pix_auto'=>function_exists('mpConfigured')&&mpConfigured(),'due_locked'=>count(array_filter($invoices,fn($i)=>($i['kind']??'')==='screen'&&(!empty($i['paid_on'])||!empty($i['pix']['key']))))>0];
 }
-function finPayInvoice(array &$d,array $u,string $id,string $date): void {
+function finPayInvoice(array &$d,array $u,string $id,string $date,?int $approvedAt=null): void {
  if(!isset($d['invoices'][$id])||!empty($d['invoices'][$id]['voided_at']))fail('Cobrança não encontrada ou cancelada.',404);
  $i=$d['invoices'][$id];if(!empty($i['paid_on']))fail('Cobrança já recebida.',409);
  if($date>date('Y-m-d'))fail('Data de recebimento não pode ser futura.');
  if(($i['kind']??'')==='screen'){
   $c=$i['company'];$device=$i['device'];if(!standardPlan($d['companies'][$c]??[])||!in_array($device,companyScreenIds($d,$c),true)||in_array($device,standardFreeIds($d,$c),true))fail('TV não está no plano pré-pago.',409);
   if($date<date('Y-m-d',$i['created_at']))fail('Data anterior à criação da cobrança.');
-  $previous=screenPaidUntil($d,$c,$device);$paidTime=$date===date('Y-m-d')?time():(int)strtotime($date.' 00:00:00');
+  $previous=screenPaidUntil($d,$c,$device);$paidTime=$approvedAt??($date===date('Y-m-d')?time():(int)strtotime($date.' 00:00:00'));
   $from=$previous&&$paidTime<=$previous+172800?$previous:$paidTime;
-  $d['invoices'][$id]['coverage_start']=$from;$d['invoices'][$id]['coverage_end']=$from+2592000;
+  $end=$from+2592000;
+  if(!empty($d['companies'][$c]['self_service'])){
+   $day=finPlan($d['companies'][$c])['day'];$base=$previous&&$paidTime<=$previous+172800?$previous-1:$paidTime;
+   $next=(new DateTimeImmutable(date('Y-m-01',$base)))->modify('+1 month')->format('Y-m');
+   $end=(int)strtotime($next.'-'.str_pad((string)$day,2,'0',STR_PAD_LEFT).' 00:00:00 +1 day');
+   // A legacy renewal must never shorten an already paid lease.
+   if($end<=$from)$end=(int)strtotime('+1 month',$end);
+  }
+  $d['invoices'][$id]['coverage_start']=$from;$d['invoices'][$id]['coverage_end']=$end;
  }
  $d['invoices'][$id]['paid_on']=$date;$d['invoices'][$id]['paid_by']=$u['id'];
 }
 function finSummary(array $d,string $month): array {
     $month=finMonth($month);
-    $companies=[];$billed=0;$received=0;$expenses=0;$outstanding=0;$overdue=0;$now=date('Y-m-d');
+    $screenCounts=['upcoming'=>0,'overdue'=>0,'blocked'=>0,'pending'=>0];$screens=[];$companies=[];$billed=0;$received=0;$expenses=0;$outstanding=0;$overdue=0;$now=date('Y-m-d');
     $separate=!empty($d['billing_settings']['pricing_policy_327']);
     foreach($d['companies'] as $id=>$c){
         if($separate&&empty($c['self_service']))continue;
         $plan=finPlan($c);$n=finCount($d,$id);
+        foreach(companyScreenIds($d,(string)$id) as $vid){
+          if(!standardPlan($c)||in_array($vid,standardFreeIds($d,(string)$id),true))continue;
+          $paid=screenPaidUntil($d,(string)$id,$vid);$nowTime=time();
+          $state=!$paid?'pending':($nowTime>=$paid+172800?'blocked':($nowTime>=$paid?'overdue':($paid<=$nowTime+7*86400?'upcoming':'current')));
+          if(isset($screenCounts[$state]))$screenCounts[$state]++;
+          $screens[]=['company'=>$id,'name'=>$c['name'],'device'=>$vid,'device_name'=>$d['devices'][$vid]['name'],'status'=>$state,'due'=>$paid?date('Y-m-d',$paid-1):null];
+        }
         $companies[]=['id'=>$id,'name'=>$c['name'],'city'=>$c['city']??'','active'=>$c['active'],'count'=>$n,'kind'=>$plan['kind'],'included'=>$plan['included'],'cents'=>$plan['cents'],'day'=>$plan['day'],'estimate'=>finEstimate($plan,$n),'pending_total'=>array_sum(array_map(fn($i)=>$i['company']===$id&&finScreenInvoiceOpen($i)?$i['total']:0,$d['invoices']??[]))];
     }
     $invoices=[];foreach($d['invoices']??[] as $i){
@@ -103,7 +118,7 @@ function finSummary(array $d,string $month): array {
     usort($companies,fn($a,$b)=>strcasecmp($a['name'],$b['name']));
     usort($invoices,fn($a,$b)=>[$a['due'],$a['name']]<=>[$b['due'],$b['name']]);
     usort($costs,fn($a,$b)=>$b['date']<=>$a['date']);
-    return ['month'=>$month,'companies'=>$companies,'invoices'=>$invoices,'expenses'=>$costs,'totals'=>['billed'=>$billed,'received'=>$received,'spent'=>$expenses,'balance'=>$received-$expenses,'outstanding'=>$outstanding,'overdue'=>$overdue]];
+    return ['month'=>$month,'companies'=>$companies,'screens'=>$screens,'screen_counts'=>$screenCounts,'pix_auto'=>function_exists('mpConfigured')&&mpConfigured(),'invoices'=>$invoices,'expenses'=>$costs,'totals'=>['billed'=>$billed,'received'=>$received,'spent'=>$expenses,'balance'=>$received-$expenses,'outstanding'=>$outstanding,'overdue'=>$overdue]];
 }
 function finAction(array &$d,array $u,string $action,array $p): array {
     if(($u['role']??null)!=='admin')fail('Somente administrador.',403);
@@ -119,6 +134,10 @@ function finAction(array &$d,array $u,string $action,array $p): array {
              if($kind!==$expected)fail('Cadastro direto do ADM: isento. Usuários independentes: duas TVs grátis e R$ 5 por extra.');
             }
             $old=$d['companies'][$c]['billing']??[];
+            if($kind==='prepaid'&&!empty($d['companies'][$c]['self_service'])){
+              if(!in_array($day,[5,10,15],true))fail('Vencimento: dia 5, 10 ou 15.');
+              if($day!==finPlan($d['companies'][$c])['day'])foreach($d['invoices']??[] as $i)if($i['company']===$c&&($i['kind']??'')==='screen'&&(!empty($i['paid_on'])||!empty($i['pix']['key'])))fail('Vencimento fixado após o primeiro Pix.');
+            }
             $d['companies'][$c]['billing']=$kind==='prepaid'?['kind'=>'prepaid','day'=>$day,'free_ids'=>$old['free_ids']??[]]:($kind==='exempt'?['kind'=>'exempt','day'=>$day]:['kind'=>'custom','cents'=>finMoney($p['price']??null),'day'=>$day]);
             if($kind!=='custom')foreach($d['invoices']??[] as $key=>$invoice)if($invoice['company']===$c&&($invoice['kind']??'')!=='screen'&&empty($invoice['paid_on'])&&empty($invoice['voided_at'])){
                 $d['invoices'][$key]['voided_at']=time();$d['invoices'][$key]['void_reason']='Plano atualizado pelo administrador';
@@ -145,8 +164,10 @@ function finAction(array &$d,array $u,string $action,array $p): array {
             }
             if($month===date('Y-m'))$made+=finEnsureAll($d);return ['ok'=>true,'created'=>$made];
         case 'finance_paid':
+            if(function_exists('mpConfigured')&&mpConfigured()&&($d['invoices'][$id]['kind']??'')==='screen')fail('A baixa das TVs é automática pelo Pix.',403);
             finPayInvoice($d,$u,$id,finDate($p['date']??null));break;
         case 'finance_paid_batch':
+            if(function_exists('mpConfigured')&&mpConfigured())fail('A baixa das TVs é automática pelo Pix.',403);
             if(!isset($d['companies'][$c]))fail('Empresa não encontrada.');
             $ids=$p['ids']??[];$date=finDate($p['date']??null);
             if(!is_array($ids)||!$ids||count($ids)>100||array_filter($ids,fn($id)=>!is_string($id))||count(array_unique($ids))!==count($ids))fail('Seleção inválida.');
@@ -154,6 +175,7 @@ function finAction(array &$d,array $u,string $action,array $p): array {
             foreach($ids as $x)finPayInvoice($d,$u,$x,$date);
             break;
         case 'finance_unpay':
+            if(($d['invoices'][$id]['paid_by']??'')==='mercadopago')fail('Estornos Pix devem ser processados no provedor.',403);
             if(!isset($d['invoices'][$id])||empty($d['invoices'][$id]['paid_on']))fail('Recebimento não encontrado.',404);
             $d['invoices'][$id]['reversals'][]=['date'=>$d['invoices'][$id]['paid_on'],'actor'=>$u['id'],'at'=>time()];
             $d['invoices'][$id]['paid_on']=null;unset($d['invoices'][$id]['paid_by']);

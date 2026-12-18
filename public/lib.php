@@ -17,8 +17,9 @@ function db(callable $fn, bool $write=false): mixed {
         $path=$dir.'/data.json';
         $d=is_file($path)?json_decode(file_get_contents($path),true,512,JSON_THROW_ON_ERROR):['users'=>[],'companies'=>[],'devices'=>[],'media'=>[],'entries'=>[],'attempts'=>[]];
         if($write&&function_exists('finApplyPricingPolicy'))finApplyPricingPolicy($d);
+        if($write&&function_exists('salesMaintain'))salesMaintain($d);
         $result=$fn($d);
-        if($write){ $tmp=tempnam($dir,'db-'); if(!$tmp) throw new RuntimeException('Falha de escrita.'); try { $s=json_encode($d,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR); if(file_put_contents($tmp,$s)!==strlen($s)) throw new RuntimeException('Falha de escrita.'); chmod($tmp,0600); if(!rename($tmp,$path)) throw new RuntimeException('Falha ao salvar.'); } finally { if(is_file($tmp)) unlink($tmp); } }
+        if($write){ if(function_exists('salesMaintain'))salesMaintain($d); $tmp=tempnam($dir,'db-'); if(!$tmp) throw new RuntimeException('Falha de escrita.'); try { $s=json_encode($d,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR); if(file_put_contents($tmp,$s)!==strlen($s)) throw new RuntimeException('Falha de escrita.'); chmod($tmp,0600); if(!rename($tmp,$path)) throw new RuntimeException('Falha ao salvar.'); } finally { if(is_file($tmp)) unlink($tmp); } }
         return $result;
     } finally {flock($f,LOCK_UN);fclose($f);}
 }
@@ -28,7 +29,7 @@ function id(): string {return bin2hex(random_bytes(16));}
 function token(): string {return bin2hex(random_bytes(32));}
 function hashToken(string $s): string{return hash('sha256',$s);}
 function startSession(): void {if(session_status()===PHP_SESSION_ACTIVE)return; ini_set('session.use_strict_mode','1'); session_set_cookie_params(['httponly'=>true,'secure'=>(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off'),'samesite'=>'Strict','path'=>rtrim(dirname($_SERVER['SCRIPT_NAME']),'/').'/']); session_start();}
-function user(array $d): array { $u=$d['users'][$_SESSION['uid']??'']??null; if(!$u||!$u['active'])fail('Sessão expirada.',401); if($u['role']!=='admin'&&!($d['companies'][$u['company']]['active']??false))fail('Empresa desativada.',403); return $u; }
+function user(array $d): array { $u=$d['users'][$_SESSION['uid']??'']??null; if(!$u||!$u['active'])fail('Sessão expirada.',401); if($u['role']!=='admin'&&(!($d['companies'][$u['company']]['active']??false)||empty($d['companies'][$u['company']]['self_service'])))fail('Acesso exclusivo dos usuários da plataforma.',403); return $u; }
 function company(array $d,array $u,string $c): string {if(!isset($d['companies'][$c])||($u['role']!=='admin'&&$u['company']!==$c))fail('Empresa não autorizada.',403);return $c;}
 function label(mixed $s,int $max=100): string {if(!is_string($s)||trim($s)===''||strlen($s)>$max)fail('Texto inválido.');return trim($s);}
 function email(mixed $s): string {if(!is_string($s)||strlen($s)>190||!filter_var($s,FILTER_VALIDATE_EMAIL))fail('E-mail inválido.');return strtolower(trim($s));}
@@ -80,12 +81,15 @@ function screenPaidUntil(array $d,string $company,string $id): int {
 }
 function screenBilling(array $d,array $v,?int $now=null): array {
  $now??=time();$c=(string)($v['company']??'');$id=(string)($v['id']??'');$company=$d['companies'][$c]??[];
- if(exemptPlan($company))return ['type'=>'exempt','allowed'=>true,'paid_until'=>null,'until'=>null];
- if(!standardPlan($company))return ['type'=>'custom','allowed'=>true,'paid_until'=>null,'until'=>null];
- if(in_array($id,standardFreeIds($d,$c),true))return ['type'=>'free','allowed'=>true,'paid_until'=>null,'until'=>null];
+ $commercial=function_exists('salesScreenBilling')?salesScreenBilling($d,$v,$now):null;
+ if(($commercial['status']??'')==='blocked')return ['type'=>'commercial','allowed'=>false,'paid_until'=>null,'until'=>$commercial['until']];
+ $lease=$commercial['until']??null;
+ if(exemptPlan($company))return ['type'=>'exempt','allowed'=>true,'paid_until'=>null,'until'=>$lease];
+ if(!standardPlan($company))return ['type'=>'custom','allowed'=>true,'paid_until'=>null,'until'=>$lease];
+ if(in_array($id,standardFreeIds($d,$c),true))return ['type'=>'free','allowed'=>true,'paid_until'=>null,'until'=>$lease];
  $paid=screenPaidUntil($d,$c,$id);$until=$paid?$paid+172800:0;
  $type=!$paid?'pending':($now<$paid?'active':($now<$until?'grace':'blocked'));
- return ['type'=>$type,'allowed'=>$now<$until,'paid_until'=>$paid?:null,'until'=>$until?:null];
+ return ['type'=>$type,'allowed'=>$now<$until,'paid_until'=>$paid?:null,'until'=>$until?($lease?min($until,$lease):$until):null];
 }
 function tvBillingAllowed(array $d,array $v): bool{return screenBilling($d,$v)['allowed'];}
 
@@ -171,10 +175,10 @@ function operationalSummary(array $d): array {
  foreach($d['entries'] as $e)$byCompany[$e['company']][]=$e;
  $devices=[];
  foreach($d['devices'] as $v){$c=$v['company']??'';if(!isset($companies[$c])||!empty($v['archived']))continue;
-  $scope=['companies'=>$d['companies'],'media'=>$d['media'],'entries'=>$byCompany[$c]??[],'groups'=>$d['groups']??[],'news_config'=>$d['news_config']??null,'house_ad'=>$d['house_ad']??[],'devices'=>$d['devices']??[],'invoices'=>$d['invoices']??[]];
+  $scope=['companies'=>$d['companies'],'media'=>$d['media'],'entries'=>$byCompany[$c]??[],'groups'=>$d['groups']??[],'news_config'=>$d['news_config']??null,'house_ad'=>$d['house_ad']??[],'devices'=>$d['devices']??[],'invoices'=>$d['invoices']??[],'sales'=>$d['sales']??[],'customers'=>$d['customers']??[]];
   $city=$v['city']??'Uruguaiana';$region=$v['state_region']??'Rio Grande do Sul';
   $h=tvHealth($scope,$v);$devices[]=['id'=>$v['id'],'name'=>$v['name'],'company'=>$c,'company_name'=>$companies[$c]['name'],'segment'=>$companies[$c]['segment'],'city'=>$city,'region'=>$region,'display'=>effectiveDisplay($d,$v),'group'=>tvGroup($d,$v)]+$h;
-  $companies[$c]['tv_count']++;if($h['online'])$companies[$c]['online']++;if($h['health']==='playing')$companies[$c]['playing']++;if($h['enabled']&&$h['health']!=='playing')$companies[$c]['alerts']++;
+  $companies[$c]['tv_count']++;if($h['online'])$companies[$c]['online']++;if($h['health']==='playing')$companies[$c]['playing']++;if($h['configured_enabled']&&$h['health']!=='playing')$companies[$c]['alerts']++;
   $companies[$c]['locations'][$city.'|'.$region]=['city'=>$city,'region'=>$region];
  }
  foreach($companies as &$c)$c['locations']=array_values($c['locations']);unset($c);

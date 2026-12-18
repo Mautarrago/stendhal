@@ -2,6 +2,8 @@
 declare(strict_types=1);
 require '/var/www/html/lib.php';
 require '/var/www/html/finance_lib.php';
+require '/var/www/html/sales_lib.php';
+require '/var/www/html/pix_lib.php';
 function check(bool $ok,string $message): void {if(!$ok)throw new RuntimeException($message);}
 $d=['companies'=>['a'=>['id'=>'a','name'=>'Bigao','active'=>true,'segment'=>'Lancheria'],'b'=>['id'=>'b','name'=>'Farmacia','active'=>true]],'devices'=>['tv1'=>['id'=>'tv1','company'=>'a','name'=>'TV1','enabled'=>true,'last'=>time(),'city'=>'Uruguaiana'],'tv2'=>['id'=>'tv2','company'=>'b','name'=>'TV2','enabled'=>true,'last'=>0,'city'=>'Alegrete'],'archived'=>['id'=>'archived','company'=>'a','name'=>'Archived','enabled'=>false,'archived'=>true]],'media'=>['m'=>['id'=>'m','company'=>'a','mime'=>'image/jpeg','name'=>'Oferta','bytes'=>10]],'entries'=>['e'=>['id'=>'e','company'=>'a','media'=>'m','device'=>null,'start'=>null,'end'=>null,'order'=>10,'duration'=>15]]];
 $o=operationalSummary($d);
@@ -153,3 +155,31 @@ check($policy['invoices']['paid']['total']===8970&&empty($policy['invoices']['pa
 check(!empty($policy['invoices']['unpaid']['voided_at']),'Obsolete unpaid invoice voided');
 $stable=$policy;finApplyPricingPolicy($policy);check($policy===$stable,'Policy idempotent');
 echo "Política: todas as empresas do ADM isentas; usuários independentes 2 grátis + R$ 5 por extra.\n";
+
+// Commercial payment alerts, tenant separation, and grace boundaries.
+$now=time();$today=date('Y-m-d',$now);$day=date('j',$now);
+$b=['companies'=>['direct'=>['name'=>'Bigao','active'=>true,'billing'=>['kind'=>'exempt'],'self_service'=>false],'reseller'=>['name'=>'Revenda','active'=>true,'self_service'=>true,'billing'=>['kind'=>'prepaid','day'=>5]]],'devices'=>[],'customers'=>['reseller'=>['customer'=>['name'=>'Cliente','active'=>true]]],'sales'=>[],'invoices'=>[]];
+foreach(['a','b','c'] as $id)$b['devices'][$id]=['id'=>$id,'company'=>'direct','name'=>$id,'enabled'=>true];
+foreach(['x','y','z'] as $id)$b['devices'][$id]=['id'=>$id,'company'=>'reseller','name'=>$id,'enabled'=>true,'customer'=>$id==='x'?'customer':''];
+$due=date('Y-m-d',strtotime('-3 days',$now));$month=substr($due,0,7);
+$b['sales']['@admin']=['prices'=>['direct'=>['cents'=>3500,'day'=>10]],'invoices'=>['test'=>['id'=>'test','target'=>'direct','name'=>'Bigao','total'=>3500,'month'=>$month,'due'=>$due,'paid_on'=>null]],'expenses'=>[]];
+$b['sales']['company:reseller']=['prices'=>['customer'=>['cents'=>2000,'day'=>10]],'invoices'=>['c'=>['id'=>'c','target'=>'customer','name'=>'Cliente','total'=>2000,'month'=>$month,'due'=>$due,'paid_on'=>null]],'expenses'=>[]];
+$end=salesDeadline($due);
+check(screenBilling($b,$b['devices']['a'],$end-1)['allowed'],'Commercial grace allows all direct screens');
+check(!screenBilling($b,$b['devices']['a'],$end)['allowed']&&!screenBilling($b,$b['devices']['b'],$end)['allowed'],'All direct customer TVs block after two complete days');
+check(!screenBilling($b,$b['devices']['x'],$end)['allowed']&&screenBilling($b,$b['devices']['y'],$end)['allowed'],'Only assigned customer screens block; other free TVs unaffected');
+$b['sales']['@admin']['invoices']['test']['paid_on']=$today;
+check(screenBilling($b,$b['devices']['a'],$end)['allowed'],'Manual receipt unblocks direct company');
+check(salesHome($b,'',substr($today,0,7))['totals']['received']===3500,'Company receipt reflected in dashboard');
+check(!screenBilling($b,$b['devices']['z'],$now)['allowed'],'Platform extra still awaits separate Pix');
+finEnsureCompany($b,'reseller',$now);
+$invoice=array_key_first($b['invoices']);$b['invoices'][$invoice]['pix']=['key'=>'k','ref'=>'ref'];
+$fake=['id'=>'12345','external_reference'=>'ref','payment_method_id'=>'pix','currency_id'=>'BRL','live_mode'=>true,'transaction_amount'=>5,'status'=>'approved','date_approved'=>date(DATE_ATOM)];
+$wrong=$fake;$wrong['transaction_amount']=1;check(!mpMatches($b['invoices'][$invoice],$wrong),'Wrong amount cannot authorize payment');
+$wrong=$fake;$wrong['live_mode']=false;check(!mpMatches($b['invoices'][$invoice],$wrong),'Test payment cannot authorize production');
+mpApply($b,$invoice,$fake);$paidEnd=screenPaidUntil($b,'reseller','z');
+check(date('j',$paidEnd-1)==='5','Fixed due day 5');check(screenBilling($b,$b['devices']['z'],$now)['allowed'],'Approved provider payment releases extra');
+mpApply($b,$invoice,$fake);check(screenPaidUntil($b,'reseller','z')===$paidEnd,'Duplicate webhook never extends rights twice');
+check(mpSignature('123','req','ts=1234567890,v1='.hash_hmac('sha256','id:123;request-id:req;ts:1234567890;','secret'),'secret'),'Authentic signature accepted');
+check(!mpSignature('124','req','ts=1234567890,v1='.hash_hmac('sha256','id:123;request-id:req;ts:1234567890;','secret'),'secret'),'Tampered signature rejected');
+echo "Commercial blocking, separate receipts, fixed billing and verified Pix fixture checks passed\n";

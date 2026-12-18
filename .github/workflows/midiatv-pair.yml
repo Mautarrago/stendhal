@@ -1,7 +1,7 @@
-name: MídiaTV 3.2.7 — validar cadastros e financeiros separados
+name: MídiaTV 3.2.8 — validar cobranças e vencimentos
 on:
   push:
-    branches: [midiatv-v3.2.4-pareamento-validacao, midiatv-v3.2.5-exclusao-validacao, midiatv-v3.2.6-revenda-validacao, midiatv-v3.2.7-cadastros-validacao]
+    branches: [midiatv-v3.2.4-pareamento-validacao, midiatv-v3.2.5-exclusao-validacao, midiatv-v3.2.6-revenda-validacao, midiatv-v3.2.7-cadastros-validacao, midiatv-v3.2.8-financeiro-validacao]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,7 @@ jobs:
         run: |
           node --check public/admin.js
           node --check public/pair-scan.js
+          node --check public/player.js
           node tests/pair-scan.mjs
       - name: Validar PHP e regressões no Docker
         run: docker build -t midiatv-pair-test .
